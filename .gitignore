@@ -1,0 +1,36 @@
+@"
+# Python environments
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.dist-info/
+.pytest_cache/
+.coverage
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Uploads
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Node dependencies
+node_modules/
+
+# Windows and IDE files
+desktop.ini
+.vscode/
+.idea/
+
+# Temporary files
+scratch/
+*.log
+tatus
+"@ | Set-Content .gitignore
+# Backup files
+backend/backup/

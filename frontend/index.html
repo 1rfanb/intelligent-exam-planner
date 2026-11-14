@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html data-theme="light" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intelligent Exam Planner — AI-Powered Study Platform</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <script>
+    const t = localStorage.getItem('examplanner_theme') || 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
+  <style>
+    .landing-nav {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .landing-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+    .landing-logo-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--primary), var(--lime));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+    .hero-section {
+      max-width: 1200px;
+      margin: 40px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: center;
+      gap: 50px;
+    }
+    @media(max-width: 900px) {
+      .hero-section {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+    }
+    .hero-mascot-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 36px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .features-grid {
+      max-width: 1200px;
+      margin: 60px auto 80px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    @media(max-width: 900px) { .features-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media(max-width: 600px) { .features-grid { grid-template-columns: 1fr; } }
+
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+      transition: all var(--transition);
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+<body style="min-height: 100vh; display: flex; flex-direction: column;">
+  <div class="bg-blobs"></div>
+
+  <!-- Navigation -->
+  <header>
+    <nav class="landing-nav">
+      <a href="index.html" class="landing-logo">
+        <div class="landing-logo-badge">🎓</div>
+        <div>
+          <span>ExamPlanner</span>
+          <span style="display: block; font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Intelligent Study Suite</span>
+        </div>
+      </a>
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <button class="theme-toggle" id="themeToggle"><i class="bi bi-moon-fill" id="themeIcon"></i> <span id="themeLabel">Dark</span></button>
+        <div id="authNavButtons" style="display: flex; gap: 10px;">
+          <a href="login.html" class="btn btn-secondary">Sign In</a>
+          <a href="login.html?panel=register" class="btn btn-primary">Create Account</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <main style="flex: 1;">
+    <section class="hero-section">
+      <div>
+        <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.25); padding: 6px 14px; border-radius: var(--radius-pill); font-size: 0.85rem; font-weight: 700; color: var(--primary); margin-bottom: 20px;">
+          <span>🌱</span> Next-Gen AI University Exam Preparation
+        </div>
+        <h1 style="font-size: 2.75rem; font-weight: 800; color: var(--text-primary); line-height: 1.15; margin: 0 0 20px 0;">
+          Ace your university exams with <span style="background: linear-gradient(135deg, var(--primary), var(--lime)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">smart AI planning</span>
+        </h1>
+        <p style="font-size: 1.05rem; color: var(--text-secondary); line-height: 1.6; margin: 0 0 32px 0;">
+          Upload your syllabus PDF for instant topic extraction, conquer previous year questions with verified frequency insights, join collaborative study groups, and receive proactive email reminders before every exam.
+        </p>
+        <div style="display: flex; gap: 14px; flex-wrap: wrap;" id="heroActionButtons">
+          <a href="login.html?panel=register" class="btn btn-primary" style="padding: 14px 28px; font-size: 1rem;">
+            <i class="bi bi-rocket-takeoff"></i> Start Studying for Free
+          </a>
+          <a href="login.html" class="btn btn-secondary" style="padding: 14px 24px; font-size: 1rem;">
+            <i class="bi bi-box-arrow-in-right"></i> Student Sign In
+          </a>
+        </div>
+      </div>
+
+      <!-- Mascot Card -->
+      <div class="hero-mascot-card">
+        <div style="width: 140px; height: 140px; border-radius: 50%; background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(132,204,22,0.2)); display: flex; align-items: center; justify-content: center; font-size: 5rem; margin-bottom: 20px; box-shadow: var(--shadow-sm);">
+          🧑‍🎓
+        </div>
+        <h3 style="font-size: 1.35rem; font-weight: 800; color: var(--text-primary); margin: 0 0 8px 0;">
+          Meet your AI Study Mascot
+        </h3>
+        <p style="font-size: 0.9rem; color: var(--text-secondary); margin: 0 0 20px 0; max-width: 320px;">
+          "Ready to crush your exams? Let's turn overwhelming syllabi into 50-minute daily triumphs."
+        </p>
+        <div style="display: flex; gap: 16px; background: var(--bg-secondary); padding: 12px 20px; border-radius: var(--radius-lg); border: 1px solid var(--border); width: 100%; justify-content: space-around;">
+          <div>
+            <strong style="display: block; font-size: 1.1rem; color: var(--primary);">100%</strong>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">Grounded Notes</span>
+          </div>
+          <div style="border-left: 1px solid var(--divider);"></div>
+          <div>
+            <strong style="display: block; font-size: 1.1rem; color: var(--lime);">50m</strong>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">Optimal Sessions</span>
+          </div>
+          <div style="border-left: 1px solid var(--divider);"></div>
+          <div>
+            <strong style="display: block; font-size: 1.1rem; color: var(--info);">24/7</strong>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">Group Collab</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Grid -->
+    <section class="features-grid">
+      <div class="feature-card">
+        <div class="stat-icon green mb-4" style="font-size: 1.5rem;"><i class="bi bi-file-earmark-pdf"></i></div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin: 0 0 8px 0;">Automatic Syllabus Detection</h3>
+        <p style="font-size: 0.88rem; color: var(--text-secondary); margin: 0; line-height: 1.5;">
+          Upload your PDF or Word syllabus. Our OCR and hierarchy engine extracts modules, units, subtopics, and difficulty scores automatically.
+        </p>
+      </div>
+
+      <div class="feature-card">
+        <div class="stat-icon lime mb-4" style="font-size: 1.5rem;"><i class="bi bi-clock-history"></i></div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin: 0 0 8px 0;">Intelligent Daily Timetable</h3>
+        <p style="font-size: 0.88rem; color: var(--text-secondary); margin: 0; line-height: 1.5;">
+          Dynamic 50-minute study sessions balanced with 10-minute rest breaks, adjusted in real time according to upcoming exam countdowns.
+        </p>
+      </div>
+
+      <div class="feature-card">
+        <div class="stat-icon purple mb-4" style="font-size: 1.5rem;"><i class="bi bi-bar-chart-steps"></i></div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin: 0 0 8px 0;">PYQ Exam Trends &amp; Q&amp;A</h3>
+        <p style="font-size: 0.88rem; color: var(--text-secondary); margin: 0; line-height: 1.5;">
+          Parse multi-year question papers, identify high-frequency clusters, and ask grounded AI questions with zero hallucinations.
+        </p>
+      </div>
+
+      <div class="feature-card">
+        <div class="stat-icon blue mb-4" style="font-size: 1.5rem;"><i class="bi bi-people"></i></div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin: 0 0 8px 0;">Student Study Groups</h3>
+        <p style="font-size: 0.88rem; color: var(--text-secondary); margin: 0; line-height: 1.5;">
+          Form public or private study groups with 8-character invite codes, owner &amp; moderator permissions, and real-time discussion boards.
+        </p>
+      </div>
+
+      <div class="feature-card">
+        <div class="stat-icon orange mb-4" style="font-size: 1.5rem;"><i class="bi bi-folder-symlink"></i></div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin: 0 0 8px 0;">Shared Resource Library</h3>
+        <p style="font-size: 0.88rem; color: var(--text-secondary); margin: 0; line-height: 1.5;">
+          Share lecture slides, handwritten summaries, and past papers up to 50MB with instant preview, comments, likes, and bookmarks.
+        </p>
+      </div>
+
+      <div class="feature-card">
+        <div class="stat-icon red mb-4" style="font-size: 1.5rem;"><i class="bi bi-envelope-check"></i></div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin: 0 0 8px 0;">Automatic Email Reminders</h3>
+        <p style="font-size: 0.88rem; color: var(--text-secondary); margin: 0; line-height: 1.5;">
+          Background scheduler notifies you 7 days, 3 days, 1 day, and on exam morning with priority topics and syllabus completion stats.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer style="border-top: 1px solid var(--divider); padding: 24px 20px; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+    <p style="margin: 0;">&copy; 2026 Intelligent Exam Planner. Powered by Python Flask &amp; MySQL. Built for academic excellence.</p>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script>
+    // Theme toggle
+    const themeBtn = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+
+    function updateThemeUI(theme) {
+      if (!themeBtn) return;
+      if (theme === 'dark') {
+        themeIcon.className = 'bi bi-sun-fill';
+        themeLabel.textContent = 'Light';
+      } else {
+        themeIcon.className = 'bi bi-moon-fill';
+        themeLabel.textContent = 'Dark';
+      }
+    }
+    updateThemeUI(document.documentElement.getAttribute('data-theme'));
+
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme');
+        const next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('examplanner_theme', next);
+        updateThemeUI(next);
+      });
+    }
+
+    // Dynamic auth state in navbar and hero
+    const u = getUser();
+    if (u) {
+      const authNav = document.getElementById('authNavButtons');
+      if (authNav) {
+        authNav.innerHTML = `
+          <a href="dashboard.html" class="btn btn-primary">
+            <i class="bi bi-grid-1x2"></i> Go to Dashboard (${u.full_name || u.username})
+          </a>
+        `;
+      }
+      const heroBtns = document.getElementById('heroActionButtons');
+      if (heroBtns) {
+        heroBtns.innerHTML = `
+          <a href="dashboard.html" class="btn btn-primary" style="padding: 14px 28px; font-size: 1rem;">
+            <i class="bi bi-grid-1x2"></i> Continue to Dashboard
+          </a>
+          <a href="study-groups.html" class="btn btn-secondary" style="padding: 14px 24px; font-size: 1rem;">
+            <i class="bi bi-people"></i> My Study Groups
+          </a>
+        `;
+      }
+    }
+  </script>
+</body>
+</html>

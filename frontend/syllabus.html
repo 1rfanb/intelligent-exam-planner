@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html data-theme="light" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Syllabus Tracker — Intelligent Exam Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <script>
+    const t = localStorage.getItem('examplanner_theme') || 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
+</head>
+<body>
+  <div class="bg-blobs"></div>
+  <div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">🎓</div>
+        <div class="sidebar-logo-text">ExamPlanner <span>AI-Powered Study</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Main</div>
+        <a href="dashboard.html" class="nav-link"><span>🏠</span> Dashboard</a>
+        <a href="subjects.html" class="nav-link"><span>📚</span> My Subjects</a>
+        <a href="syllabus.html" class="nav-link active"><span>📋</span> Syllabus Tracker</a>
+        <div class="nav-section-label">Planning</div>
+        <a href="daily-planner.html" class="nav-link"><span>🧠</span> AI Study Planner</a>
+        <a href="semester-planner.html" class="nav-link"><span>🗓️</span> Semester Planner</a>
+        <a href="documents.html" class="nav-link"><span>📄</span> PYQ Analysis</a>
+        <a href="exams.html" class="nav-link"><span>✍️</span> My Exams</a>
+        <div class="nav-section-label">Analytics</div>
+        <a href="analytics.html" class="nav-link"><span>📊</span> Analytics</a>
+        <a href="history.html" class="nav-link"><span>📅</span> Study History</a>
+        <a href="priority.html" class="nav-link"><span>🎯</span> Priority Topics</a>
+        <div class="nav-section-label">Collaboration</div>
+        <a href="study-groups.html" class="nav-link"><span>👥</span> Study Groups</a>
+        <a href="notifications.html" class="nav-link"><span>🔔</span> Notifications</a>
+        <div class="nav-section-label">Account</div>
+        <a href="#" class="nav-link" onclick="logout();return false;"><span>🚪</span> Logout</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user-card">
+          <div class="user-avatar" id="userAvatarInitials">S</div>
+          <div class="user-info">
+            <div class="user-name" id="userGreeting">Student</div>
+            <div class="user-role">Student Account</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div style="flex:1;min-width:0;">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle" id="sidebarToggle" onclick="document.getElementById('sidebar').classList.toggle('open');document.getElementById('sidebarOverlay').classList.toggle('active')">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <div class="page-title">Syllabus Tracker 📋</div>
+            <div class="page-breadcrumb">Manage learning progression, topic completion status, and confidence levels</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="theme-toggle" id="themeToggle"><i class="bi bi-moon-fill" id="themeIcon"></i> <span id="themeLabel">Dark</span></button>
+          <a href="notifications.html" class="icon-btn" title="Notifications"><i class="bi bi-bell"></i></a>
+        </div>
+      </header>
+      <div class="sidebar-overlay" id="sidebarOverlay" onclick="document.getElementById('sidebar').classList.remove('open');this.classList.remove('active')"></div>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Subject Selector & Action Bar -->
+        <div class="card mb-6">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <label for="syllabusSubjectSelect" style="font-weight:700;color:var(--text-primary);font-size:0.9rem;">Course Subject:</label>
+              <select id="syllabusSubjectSelect" class="form-control" style="width:260px;font-weight:600;">
+                <option value="">Loading subjects...</option>
+              </select>
+            </div>
+            <div style="display:flex;gap:10px;">
+              <button class="btn btn-secondary" onclick="openAddModuleModal()">
+                <i class="bi bi-folder-plus"></i> Add Module
+              </button>
+              <button class="btn btn-secondary" onclick="openAddTopicModal()">
+                <i class="bi bi-plus-circle"></i> Add Topic
+              </button>
+              <button class="btn btn-primary" onclick="scrollToUploadSection()">
+                <i class="bi bi-cloud-arrow-up"></i> Upload Syllabus PDF
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Next Topic Recommendation Banner -->
+        <div id="nextTopicBanner" style="display:none;background:var(--primary-xlight);border:1.5px solid var(--border-strong);border-radius:var(--radius-lg);padding:18px 24px;margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+            <div>
+              <span style="font-size:0.75rem;text-transform:uppercase;font-weight:700;color:var(--primary);letter-spacing:0.05em;">
+                <i class="bi bi-stars"></i> AI Sequence Recommendation (Next Best Topic)
+              </span>
+              <h3 id="nextTopicTitle" style="font-size:1.15rem;font-weight:700;color:var(--text-primary);margin:4px 0;">—</h3>
+              <p id="nextTopicReason" style="font-size:0.85rem;color:var(--text-secondary);margin:0;">—</p>
+            </div>
+            <span id="nextTopicBadge" class="badge badge-green" style="font-size:0.8rem;padding:6px 12px;">—</span>
+          </div>
+        </div>
+
+        <!-- Staged Syllabus Review & Approval Container -->
+        <div id="stagedReviewContainer" style="display:none;margin-bottom:30px;">
+          <div class="card" style="border:2px solid var(--primary);box-shadow:var(--shadow-lg);">
+            <div class="card-header" style="background:var(--bg-secondary);padding:16px 20px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <i class="bi bi-magic text-green" style="font-size:1.4rem;"></i>
+                <div>
+                  <h3 style="margin:0;font-size:1.15rem;color:var(--text-primary);">AI Syllabus Extraction Preview</h3>
+                  <p style="margin:0;font-size:0.8rem;color:var(--text-muted);">
+                    Review detected modules, units, and topics before approving them into your curriculum.
+                  </p>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-sm btn-secondary" onclick="cancelStagedReview()">Discard</button>
+                <button class="btn btn-sm btn-primary" id="confirmSyllabusBtn" onclick="confirmStagedSyllabus()">
+                  <i class="bi bi-check2-circle"></i> Approve &amp; Save to Tracker
+                </button>
+              </div>
+            </div>
+            <div class="card-body" style="padding:20px;">
+              <div style="display:flex;gap:16px;flex-wrap:wrap;background:var(--bg-primary);padding:12px 18px;border-radius:var(--radius-md);margin-bottom:20px;align-items:center;border:1px solid var(--border);">
+                <div><span style="font-size:0.8rem;color:var(--text-muted);">Subject:</span> <strong id="previewSubjectName" style="color:var(--primary);">—</strong></div>
+                <div>&bull;</div>
+                <div><span style="font-size:0.8rem;color:var(--text-muted);">Detected Units:</span> <strong id="previewTotalUnits">0</strong></div>
+                <div>&bull;</div>
+                <div><span style="font-size:0.8rem;color:var(--text-muted);">Detected Topics:</span> <strong id="previewTotalTopics">0</strong></div>
+                <div>&bull;</div>
+                <div><span style="font-size:0.8rem;color:var(--text-muted);">Est. Total Study:</span> <strong id="previewTotalHours">0h</strong></div>
+              </div>
+
+              <!-- Editable Staged Units List -->
+              <div id="stagedUnitsList" style="display:flex;flex-direction:column;gap:16px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Syllabus Tree / Topics Container -->
+        <div id="syllabusContainer">
+          <div class="loading-state"><div class="spinner spinner-lg"></div><span>Loading syllabus breakdown...</span></div>
+        </div>
+
+        <!-- Upload Syllabus & Automatic Topic Detection Section -->
+        <section class="card mt-6" id="uploadSyllabusSection" style="padding:28px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+            <div>
+              <h2 style="font-size:1.25rem;font-weight:700;color:var(--text-primary);margin-bottom:4px;display:flex;align-items:center;gap:8px;">
+                <i class="bi bi-robot text-green"></i> Automatic AI Syllabus Topic Detection
+              </h2>
+              <p style="font-size:0.85rem;color:var(--text-muted);margin:0;">
+                Upload your course syllabus (PDF, Scanned OCR, DOCX, or TXT). Our multi-format extractor detects modules, units, topics, difficulty ratings, and recommended study durations.
+              </p>
+            </div>
+            <span class="badge badge-green">Supports OCR &bull; Max 50 MB</span>
+          </div>
+
+          <!-- Drag & Drop Zone -->
+          <div class="dropzone" id="syllabusDropzone">
+            <input type="file" id="syllabusFileInput" accept=".pdf,.docx,.txt" style="display:none;" />
+            <div class="dropzone-icon">📄</div>
+            <div class="dropzone-text" style="font-weight:600;">Drag and drop your syllabus document here, or browse files</div>
+            <div class="dropzone-subtext">Accepted formats: PDF (including scanned), DOCX, TXT &bull; Up to 50 MB</div>
+          </div>
+
+          <!-- Selected File Banner -->
+          <div id="selectedFileBanner" style="display:none;margin-top:16px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-md);padding:12px 18px;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <i class="bi bi-file-text-fill text-green" style="font-size:1.5rem;"></i>
+              <div>
+                <strong id="selectedFileNameDisplay" style="color:var(--text-primary);font-size:0.95rem;">syllabus.pdf</strong>
+                <span id="selectedFileSizeDisplay" style="font-size:0.8rem;color:var(--text-muted);margin-left:8px;">(0 KB)</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline" onclick="clearSelectedSyllabusFile()" style="color:var(--danger);border-color:var(--danger);">
+              <i class="bi bi-x-lg"></i> Remove
+            </button>
+          </div>
+
+          <!-- Action Row & Progress -->
+          <div style="margin-top:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+            <button class="btn btn-primary" id="startAnalysisBtn" onclick="uploadAndAnalyzeSyllabus()" disabled>
+              <i class="bi bi-cpu"></i> Extract &amp; Detect Topics
+            </button>
+            <span id="analysisStatusText" class="text-sm text-muted">
+              Select a subject and syllabus document to begin extraction.
+            </span>
+          </div>
+
+          <!-- Progress Bar Box -->
+          <div id="analysisProgressContainer" style="display:none;margin-top:20px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+              <div class="spinner spinner-sm"></div>
+              <strong id="progressStepTitle" style="color:var(--primary);font-size:0.95rem;">Uploading document...</strong>
+            </div>
+            <div class="progress" style="height:8px;">
+              <div id="analysisProgressBar" class="progress-bar" style="width:25%;"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add Topic Modal -->
+  <div class="modal-overlay" id="addTopicModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title"><i class="bi bi-plus-circle text-green"></i> Add Syllabus Topic</span>
+        <button class="modal-close" onclick="closeModal('addTopicModal')">&times;</button>
+      </div>
+      <form id="addTopicForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Topic Name <span style="color:var(--danger)">*</span></label>
+            <input type="text" id="topicNameInput" name="topic_name" class="form-control" placeholder="e.g. Asymptotic Complexity & Master Theorem" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Difficulty (1-5)</label>
+            <select id="topicDiffInput" name="difficulty" class="form-control">
+              <option value="1">1 - Elementary</option>
+              <option value="2">2 - Easy</option>
+              <option value="3" selected>3 - Intermediate</option>
+              <option value="4">4 - Advanced</option>
+              <option value="5">5 - Hard / Critical</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('addTopicModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Add Topic</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Module Modal -->
+  <div class="modal-overlay" id="addModuleModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title"><i class="bi bi-folder-plus text-green"></i> Add Course Module</span>
+        <button class="modal-close" onclick="closeModal('addModuleModal')">&times;</button>
+      </div>
+      <form id="addModuleForm">
+        <div class="modal-body">
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Module Number <span style="color:var(--danger)">*</span></label>
+              <input type="number" id="moduleNumberInput" name="module_number" class="form-control" min="1" placeholder="1" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Module Name <span style="color:var(--danger)">*</span></label>
+              <input type="text" id="moduleNameInput" name="module_name" class="form-control" placeholder="e.g. Algorithmic Complexity" required>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('addModuleModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Save Module</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/syllabus.js"></script>
+</body>
+</html>

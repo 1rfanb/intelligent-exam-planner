@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html data-theme="light" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notes &amp; Documents — Intelligent Exam Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <script>
+    const t = localStorage.getItem('examplanner_theme') || 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
+</head>
+<body>
+  <div class="bg-blobs"></div>
+  <div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">🎓</div>
+        <div class="sidebar-logo-text">ExamPlanner <span>AI-Powered Study</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Main</div>
+        <a href="dashboard.html" class="nav-link"><span>🏠</span> Dashboard</a>
+        <a href="subjects.html" class="nav-link"><span>📚</span> My Subjects</a>
+        <a href="syllabus.html" class="nav-link"><span>📋</span> Syllabus Tracker</a>
+        <div class="nav-section-label">Planning</div>
+        <a href="daily-planner.html" class="nav-link"><span>🧠</span> AI Study Planner</a>
+        <a href="semester-planner.html" class="nav-link"><span>🗓️</span> Semester Planner</a>
+        <a href="documents.html" class="nav-link active"><span>📄</span> PYQ Analysis</a>
+        <a href="exams.html" class="nav-link"><span>✍️</span> My Exams</a>
+        <div class="nav-section-label">Analytics</div>
+        <a href="analytics.html" class="nav-link"><span>📊</span> Analytics</a>
+        <a href="history.html" class="nav-link"><span>📅</span> Study History</a>
+        <a href="priority.html" class="nav-link"><span>🎯</span> Priority Topics</a>
+        <div class="nav-section-label">Collaboration</div>
+        <a href="study-groups.html" class="nav-link"><span>👥</span> Study Groups</a>
+        <a href="notifications.html" class="nav-link"><span>🔔</span> Notifications</a>
+        <div class="nav-section-label">Account</div>
+        <a href="#" class="nav-link" onclick="logout();return false;"><span>🚪</span> Logout</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user-card">
+          <div class="user-avatar" id="userAvatarInitials">S</div>
+          <div class="user-info">
+            <div class="user-name" id="userGreeting">Student</div>
+            <div class="user-role">Student Account</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div style="flex:1;min-width:0;">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle" id="sidebarToggle" onclick="document.getElementById('sidebar').classList.toggle('open');document.getElementById('sidebarOverlay').classList.toggle('active')">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <div class="page-title">PYQ Analysis &amp; Documents 📄</div>
+            <div class="page-breadcrumb">Upload lecture notes, parse previous-year papers, and ask AI questions</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="theme-toggle" id="themeToggle"><i class="bi bi-moon-fill" id="themeIcon"></i> <span id="themeLabel">Dark</span></button>
+          <a href="notifications.html" class="icon-btn" title="Notifications"><i class="bi bi-bell"></i></a>
+        </div>
+      </header>
+      <div class="sidebar-overlay" id="sidebarOverlay" onclick="document.getElementById('sidebar').classList.remove('open');this.classList.remove('active')"></div>
+
+      <!-- Main Content -->
+      <main class="main-content">
+
+        <!-- Hero Mascot Banner -->
+        <div class="card mb-6" style="background: linear-gradient(135deg, rgba(16,185,129,0.12), rgba(132,204,22,0.12)); border: 1.5px solid var(--border); overflow: hidden;">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; padding: 12px 10px;">
+            <div style="max-width: 680px;">
+              <span class="badge badge-green mb-2"><i class="bi bi-patch-check"></i> Zero-Hallucination Intelligence</span>
+              <h2 style="font-size: 1.45rem; font-weight: 800; color: var(--text-primary); margin: 6px 0;">
+                Smart Document &amp; PYQ Insights 📚
+              </h2>
+              <p style="font-size: 0.88rem; color: var(--text-secondary); margin: 0; line-height: 1.5;">
+                Extract exam questions from past university papers, analyze multi-year frequency trends, and ask questions strictly grounded in your course material.
+              </p>
+            </div>
+            <div>
+              <button class="btn btn-primary" onclick="openModal('uploadDocModal')">
+                <i class="bi bi-cloud-arrow-up"></i> Upload Document
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="nav-tabs-custom">
+          <button class="tab-btn active" data-target="docsRepositoryTab">
+            <i class="bi bi-folder2-open"></i> All Documents
+          </button>
+          <button class="tab-btn" data-target="pyqIntelligenceTab">
+            <i class="bi bi-patch-question"></i> PYQ Exam Intelligence
+          </button>
+          <button class="tab-btn" data-target="groundedAnswerTab">
+            <i class="bi bi-chat-left-text"></i> AI Notes Q&amp;A
+          </button>
+        </div>
+
+        <!-- TAB 1: Documents Repository -->
+        <div id="docsRepositoryTab" class="tab-content-panel active">
+          <!-- Filters & Search Toolbar -->
+          <div class="card mb-6" style="padding: 16px;">
+            <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;">
+              <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; flex: 1; min-width: 280px;">
+                <div style="position: relative; flex: 1; min-width: 200px;">
+                  <i class="bi bi-search" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                  <input type="text" id="docSearchInput" class="form-input" placeholder="Search by document title..." style="padding-left: 38px;">
+                </div>
+                <div style="min-width: 170px;">
+                  <select id="docSubjectFilter" class="form-input">
+                    <option value="">All Subjects</option>
+                  </select>
+                </div>
+                <div style="min-width: 150px;">
+                  <select id="docTypeFilter" class="form-input">
+                    <option value="">All Types</option>
+                    <option value="notes">Notes</option>
+                    <option value="pyq">Question Papers (PYQ)</option>
+                    <option value="syllabus">Syllabus</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <span id="docCountBadge" class="badge-custom badge-info" style="font-size: 0.85rem;">0 documents</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Documents Table Card -->
+          <div class="card" id="docsTableCard">
+            <div class="card-header" style="border-bottom: 1px solid var(--divider); padding: 16px 20px;">
+              <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                <i class="bi bi-folder2-open text-primary"></i> Uploaded Documents
+              </h3>
+            </div>
+            <div style="overflow-x: auto;">
+              <table class="table-custom">
+                <thead>
+                  <tr>
+                    <th>Document</th>
+                    <th>Subject</th>
+                    <th>Type</th>
+                    <th>Uploaded</th>
+                    <th>File Size</th>
+                    <th>Content Info</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="docsTableBody">
+                  <tr>
+                    <td colspan="7" class="text-center p-4">
+                      <div class="spinner"></div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div id="docsEmptyState" style="display: none;">
+            <div class="empty-state card">
+              <div class="empty-state-mascot">📁</div>
+              <h3 class="empty-state-title">No Documents Uploaded</h3>
+              <p class="empty-state-desc">You haven't uploaded any notes, previous exam papers, or syllabus documents yet. Click "Upload Document" to get started.</p>
+              <button class="btn btn-primary" onclick="openModal('uploadDocModal')">
+                <i class="bi bi-cloud-arrow-up"></i> Upload First Document
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: PYQ Exam Intelligence -->
+        <div id="pyqIntelligenceTab" class="tab-content-panel">
+          <div class="card mb-6" style="padding: 18px 22px;">
+            <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;">
+              <div>
+                <h3 style="font-size: 1.15rem; font-weight: 700; margin: 0 0 4px 0; color: var(--text-primary);">Select Subject to Analyze PYQs</h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0;">Multi-year question distributions, frequency clusters, and untested blind spots.</p>
+              </div>
+              <div style="min-width: 250px;">
+                <select id="pyqSubjectSelect" class="form-input">
+                  <option value="">-- Choose Subject --</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="pyqAnalysisContainer">
+            <div class="card" style="padding: 48px 24px; text-align: center;">
+              <i class="bi bi-bar-chart-steps" style="font-size: 3rem; color: var(--primary);"></i>
+              <h3 style="margin-top: 14px; font-weight: 700; color: var(--text-primary);">Select a Subject Above</h3>
+              <p class="text-muted" style="max-width: 500px; margin: 8px auto 0;">
+                Select an enrolled subject to examine previous-year exam patterns, module-wise weightage, and high-frequency topics.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: Grounded Notes Q&A -->
+        <div id="groundedAnswerTab" class="tab-content-panel">
+          <div class="card mb-6" style="padding: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+              <div>
+                <h3 style="font-size: 1.2rem; font-weight: 700; margin: 0 0 4px 0; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                  <i class="bi bi-shield-check text-primary"></i> Grounded AI Notes Assistant
+                </h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0;">
+                  Ask questions and get answers grounded strictly in your uploaded lecture notes and syllabus. Zero hallucinations.
+                </p>
+              </div>
+              <span class="badge-custom badge-success">
+                <i class="bi bi-lock-fill"></i> Zero Hallucination Mode
+              </span>
+            </div>
+
+            <form id="groundedAnswerForm">
+              <div class="form-group mb-4">
+                <label class="form-label-custom" for="qaSubjectSelect">Target Subject *</label>
+                <select id="qaSubjectSelect" class="form-input" required>
+                  <option value="">-- Choose Subject --</option>
+                </select>
+              </div>
+
+              <div class="form-group mb-5">
+                <label class="form-label-custom" for="qaQuestionInput">Your Exam Question or Doubt *</label>
+                <textarea id="qaQuestionInput" class="form-input" rows="3" placeholder="e.g. What is the difference between paging and segmentation? Give advantages of each." required></textarea>
+              </div>
+
+              <button type="submit" id="qaSubmitBtn" class="btn-primary-custom">
+                <i class="bi bi-search"></i> Search Notes &amp; Generate Answer
+              </button>
+            </form>
+          </div>
+
+          <!-- Answer Result Container -->
+          <div id="qaResultContainer" style="display: none;"></div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== Upload Document Modal ==================== -->
+  <div class="custom-modal" id="uploadDocModal">
+    <div class="custom-modal-dialog">
+      <div class="custom-modal-header">
+        <h3 class="custom-modal-title"><i class="bi bi-cloud-arrow-up text-primary"></i> Upload Document</h3>
+        <button type="button" class="custom-modal-close" onclick="closeModal('uploadDocModal')">&times;</button>
+      </div>
+      <form id="uploadDocForm">
+        <div class="custom-modal-body">
+          <div class="form-group mb-4">
+            <label class="form-label-custom" for="uploadSubjectSelect">Subject *</label>
+            <select id="uploadSubjectSelect" name="subject_id" class="form-input" required>
+              <option value="">Loading subjects...</option>
+            </select>
+          </div>
+
+          <div class="form-group mb-4">
+            <label class="form-label-custom" for="uploadDocTypeSelect">Document Type *</label>
+            <select id="uploadDocTypeSelect" name="doc_type" class="form-input" required>
+              <option value="notes">Lecture Notes / Study Material</option>
+              <option value="pyq">Previous-Year Question Paper (PYQ)</option>
+              <option value="syllabus">Subject Syllabus</option>
+            </select>
+            <small class="text-muted" style="display: block; margin-top: 6px; font-size: 0.8rem;">
+              Choosing <strong>PYQ</strong> will automatically parse questions, year, and mark allocations.
+            </small>
+          </div>
+
+          <div class="form-group mb-4">
+            <label class="form-label-custom" for="uploadFileInput">PDF File * (Max 15 MB)</label>
+            <input type="file" id="uploadFileInput" name="file" class="form-input" accept=".pdf,application/pdf" required>
+          </div>
+
+          <div id="uploadProgressContainer" style="display: none; margin-top: 12px;">
+            <div style="background: var(--divider); border-radius: 6px; overflow: hidden; height: 10px;">
+              <div id="uploadProgressBar" style="background: var(--primary); height: 100%; width: 0%; transition: width 0.3s ease;"></div>
+            </div>
+            <small id="uploadProgressText" class="text-muted" style="display: block; margin-top: 6px;">Uploading and extracting text…</small>
+          </div>
+        </div>
+        <div class="custom-modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('uploadDocModal')">Cancel</button>
+          <button type="submit" id="uploadSubmitBtn" class="btn btn-primary">
+            <i class="bi bi-upload"></i> Upload &amp; Process
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== View Document Details Modal ==================== -->
+  <div class="custom-modal" id="viewDocModal">
+    <div class="custom-modal-dialog" style="max-width: 650px;">
+      <div class="custom-modal-header">
+        <h3 class="custom-modal-title"><i class="bi bi-file-earmark-text text-primary"></i> Document Details</h3>
+        <button type="button" class="custom-modal-close" onclick="closeModal('viewDocModal')">&times;</button>
+      </div>
+      <div class="custom-modal-body">
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
+          <div><strong style="color: var(--text-primary);">Filename:</strong> <span id="detailDocFilename"></span></div>
+          <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+            <div><strong style="color: var(--text-primary);">Type:</strong> <span id="detailDocType"></span></div>
+            <div><strong style="color: var(--text-primary);">Pages:</strong> <span id="detailDocPages"></span></div>
+            <div><strong style="color: var(--text-primary);">Size:</strong> <span id="detailDocSize"></span></div>
+          </div>
+          <div><strong style="color: var(--text-primary);">Uploaded:</strong> <span id="detailDocCreated"></span></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label-custom">Extracted Text Preview</label>
+          <div id="detailDocTextPreview" style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; font-size: 0.85rem; max-height: 220px; overflow-y: auto; white-space: pre-wrap; font-family: monospace; color: var(--text-primary);">
+            Loading preview...
+          </div>
+        </div>
+      </div>
+      <div class="custom-modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('viewDocModal')">Close</button>
+        <a id="detailDownloadBtn" href="#" class="btn btn-primary" style="text-decoration: none;">
+          <i class="bi bi-download"></i> Download File
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/documents.js"></script>
+  <script>
+    // Theme toggle handler
+    const themeBtn = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+
+    function updateThemeUI(theme) {
+      if (!themeBtn) return;
+      if (theme === 'dark') {
+        themeIcon.className = 'bi bi-sun-fill';
+        themeLabel.textContent = 'Light';
+      } else {
+        themeIcon.className = 'bi bi-moon-fill';
+        themeLabel.textContent = 'Dark';
+      }
+    }
+    updateThemeUI(document.documentElement.getAttribute('data-theme'));
+
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme');
+        const next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('examplanner_theme', next);
+        updateThemeUI(next);
+      });
+    }
+
+    // Populate user initials in sidebar
+    const u = getUser();
+    if (u) {
+      const g = document.getElementById('userGreeting');
+      if (g) g.textContent = u.full_name || u.username;
+      const av = document.getElementById('userAvatarInitials');
+      if (av) av.textContent = (u.full_name || u.username || 'S').charAt(0).toUpperCase();
+    }
+  </script>
+</body>
+</html>
