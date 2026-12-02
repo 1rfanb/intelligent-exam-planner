@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Study Assistant & Voice Tutor — Intelligent Exam Planner</title>
+  <script>
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
+  <link rel="stylesheet" href="css/design-system.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <style>
+    .chat-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 20px;
+      height: calc(100vh - 120px);
+      min-height: 600px;
+    }
+    @media (max-width: 860px) {
+      .chat-layout { grid-template-columns: 1fr; }
+      .chat-sidebar { display: none; }
+    }
+    .mode-pill {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .mode-pill:hover { border-color: var(--accent); color: var(--text-primary); }
+    .mode-pill.active {
+      background: linear-gradient(135deg, #2563EB, #3B82F6);
+      color: #fff;
+      border-color: #3B82F6;
+      box-shadow: 0 2px 12px rgba(37, 99, 235, 0.4);
+    }
+    .chat-msg {
+      padding: 16px 20px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+      max-width: 85%;
+      line-height: 1.6;
+      font-size: 0.95rem;
+      position: relative;
+    }
+    .chat-msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #2563EB, #3B82F6);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+      margin-left: auto;
+      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+    }
+    .chat-msg.assistant {
+      align-self: flex-start;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-bottom-left-radius: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+    .citation-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(37, 99, 235, 0.14);
+      border-left: 3px solid #60A5FA;
+      font-size: 0.825rem;
+      color: var(--text-primary);
+    }
+    .voice-btn.recording {
+      animation: pulseMic 1s infinite;
+      background: #ef4444 !important;
+      color: #fff !important;
+    }
+    @keyframes pulseMic {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-blobs"></div>
+  <div class="app-layout">
+    <main class="main-content" style="max-width: 1300px; margin: 0 auto; padding: 20px;">
+      
+      <!-- Top header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <a href="dashboard.html" style="text-decoration:none; color:var(--text-muted); font-size:1.2rem;">
+            <i class="bi bi-arrow-left-circle"></i>
+          </a>
+          <div>
+            <h1 style="font-size:1.4rem; font-weight:800; margin:0; display:flex; align-items:center; gap:8px;">
+              🤖 AI Study Assistant & Voice Tutor
+            </h1>
+            <p style="margin:2px 0 0 0; font-size:0.8rem; color:var(--text-muted);">
+              Grounded in your uploaded lecture notes, syllabus, and PYQ materials with multi-mode intelligence.
+            </p>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+            <i class="bi bi-sun-fill" id="themeIcon"></i>
+            <span id="themeLabel">Light</span>
+          </button>
+          <button class="btn btn-secondary" onclick="openGlobalSearchModal()" style="font-size:0.85rem; padding:6px 12px;">
+            <i class="bi bi-search"></i> Ctrl+K
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Chat Grid -->
+      <div class="chat-layout">
+        <!-- Sidebar: Past Conversations & Subject Filter -->
+        <aside class="chat-sidebar card" style="padding:16px; border-radius:18px; display:flex; flex-direction:column; justify-content:space-between; overflow:hidden;">
+          <div>
+            <button class="btn btn-primary" onclick="startNewChat()" style="width:100%; border-radius:10px; margin-bottom:14px; font-weight:700;">
+              <i class="bi bi-plus-lg"></i> New Conversation
+            </button>
+            <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); margin-bottom:8px; text-transform:uppercase;">Past Sessions</div>
+            <div id="conversationsList" style="max-height:calc(100vh - 300px); overflow-y:auto;">
+              <div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.85rem;">Loading past sessions...</div>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid var(--border); padding-top:12px;">
+            <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Grounding Subject Context</label>
+            <select id="chatSubjectSelect" style="width:100%; padding:8px; border-radius:8px; border:1px solid var(--border); background:var(--surface); font-size:0.85rem;">
+              <option value="">All Subjects (Global Notes)</option>
+            </select>
+          </div>
+        </aside>
+
+        <!-- Main Chat Pane -->
+        <section class="card" style="border-radius:18px; display:flex; flex-direction:column; overflow:hidden; padding:0;">
+          <!-- Mode Selector Header -->
+          <div style="padding:12px 18px; border-bottom:1px solid var(--border); display:flex; gap:8px; flex-wrap:wrap; background:var(--surface); align-items:center;">
+            <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted); margin-right:4px;">Mode:</span>
+            <button class="mode-pill" data-mode="beginner" onclick="setMode('beginner')">🌟 Beginner</button>
+            <button class="mode-pill active" data-mode="detailed" onclick="setMode('detailed')">📚 Detailed</button>
+            <button class="mode-pill" data-mode="exam_prep" onclick="setMode('exam_prep')">🎯 Exam Prep</button>
+            <button class="mode-pill" data-mode="quick_revision" onclick="setMode('quick_revision')">⚡ Quick Revision</button>
+            <button class="mode-pill" data-mode="practice" onclick="setMode('practice')">📝 Practice Challenge</button>
+          </div>
+
+          <!-- Message History Container -->
+          <div id="messagesContainer" style="flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column;">
+            <div style="text-align:center; padding:40px; color:var(--text-muted);">
+              <div style="font-size:3rem; margin-bottom:10px;">🎓</div>
+              <h3 style="font-size:1.15rem; font-weight:800; color:var(--text-primary); margin:0 0 6px 0;">Welcome to your AI Academic Assistant</h3>
+              <p style="font-size:0.875rem; max-width:480px; margin:0 auto;">
+                Ask questions from your syllabus, request practice MCQs, or ask for beginner analogies. Your uploaded notes and PYQs will be used to ground answers!
+              </p>
+            </div>
+          </div>
+
+          <!-- Voice / Audio controls banner if active -->
+          <div id="voiceStatusBanner" style="display:none; padding:8px 16px; background:rgba(37,99,235,0.16); border-top:1px solid rgba(59,130,246,0.35); font-size:0.85rem; color:#93C5FD; align-items:center; justify-content:space-between;">
+            <span id="voiceStatusText"><i class="bi bi-mic-fill"></i> Listening for speech...</span>
+            <button onclick="stopVoiceRecognition()" style="background:none; border:none; color:#F87171; font-weight:700; cursor:pointer;">Stop</button>
+          </div>
+
+          <!-- Input Box -->
+          <form id="chatForm" onsubmit="handleSendMessage(event)" style="padding:14px 18px; border-top:1px solid var(--border); display:flex; gap:10px; align-items:center; background:var(--bg-card);">
+            <button type="button" class="btn btn-secondary voice-btn" id="btnMic" onclick="toggleVoiceRecognition()" title="Voice Question Input" style="border-radius:12px; width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center;">
+              <i class="bi bi-mic"></i>
+            </button>
+
+            <input type="text" id="chatInput" placeholder="Ask anything about your syllabus or notes... (e.g. 'Explain Raft leader election')" 
+              style="flex:1; padding:12px 16px; border-radius:12px; border:1px solid var(--border); outline:none; background:var(--surface); font-size:0.95rem;" />
+
+            <button type="submit" class="btn btn-primary" id="btnSend" style="border-radius:12px; padding:12px 20px; font-weight:700; display:flex; align-items:center; gap:6px;">
+              <span>Send</span> <i class="bi bi-send-fill"></i>
+            </button>
+          </form>
+        </section>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/ai-assistant.js"></script>
+</body>
+</html>

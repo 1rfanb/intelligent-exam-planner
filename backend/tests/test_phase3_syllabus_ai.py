@@ -263,7 +263,7 @@ class TestPhase3SyllabusAI(unittest.TestCase):
     def test_05_get_and_put_staged_analysis(self):
         """Test retrieving staged syllabus, editing it via PUT, and verifying updates."""
         # 1. GET analysis
-        resp = self.client.get(f"/api/syllabus/analysis/{self.doc_id}?user_id={self.user1_id}")
+        resp = self.client.get(f"/api/syllabus/analysis/{self.doc_id}?user_id={self.user1_id}", headers=self.headers1)
         self.assertEqual(resp.status_code, 200)
         data = resp.get_json()
         self.assertEqual(data["document_id"], self.doc_id)
@@ -291,14 +291,15 @@ class TestPhase3SyllabusAI(unittest.TestCase):
 
         put_resp = self.client.put(
             f"/api/syllabus/analysis/{self.doc_id}",
-            json=update_payload
+            json=update_payload,
+            headers=self.headers1
         )
         self.assertEqual(put_resp.status_code, 200)
         put_data = put_resp.get_json()
         self.assertEqual(put_data["message"], "Syllabus analysis updated successfully")
 
         # 3. Verify updated analysis has the newly added topic
-        resp_after = self.client.get(f"/api/syllabus/analysis/{self.doc_id}?user_id={self.user1_id}")
+        resp_after = self.client.get(f"/api/syllabus/analysis/{self.doc_id}?user_id={self.user1_id}", headers=self.headers1)
         after_data = resp_after.get_json()
         topic_names = [t["topic_name"] for t in after_data["extracted_data"]["units"][0]["topics"]]
         self.assertIn("Serverless Computing & Lambda", topic_names)
@@ -307,7 +308,8 @@ class TestPhase3SyllabusAI(unittest.TestCase):
         """Test approving and confirming staged syllabus into modules, units, and topics in MySQL."""
         confirm_resp = self.client.post(
             f"/api/syllabus/confirm/{self.doc_id}",
-            json={"user_id": self.user1_id}
+            json={"user_id": self.user1_id},
+            headers=self.headers1
         )
         self.assertEqual(confirm_resp.status_code, 200)
         confirm_data = confirm_resp.get_json()
@@ -316,7 +318,7 @@ class TestPhase3SyllabusAI(unittest.TestCase):
         self.assertGreaterEqual(confirm_data["topics_created"], 1)
 
         # Verify topics now exist in topics table for this subject
-        topics_resp = self.client.get(f"/api/topics/{self.subject1_id}")
+        topics_resp = self.client.get(f"/api/topics/{self.subject1_id}", headers=self.headers1)
         self.assertEqual(topics_resp.status_code, 200)
         topics_data = topics_resp.get_json()
 
@@ -326,29 +328,32 @@ class TestPhase3SyllabusAI(unittest.TestCase):
         # Verify duplicate confirmation does not crash or corrupt database
         re_confirm = self.client.post(
             f"/api/syllabus/confirm/{self.doc_id}",
-            json={"user_id": self.user1_id}
+            json={"user_id": self.user1_id},
+            headers=self.headers1
         )
         self.assertEqual(re_confirm.status_code, 200)
 
     def test_07_idor_protection_on_syllabus_endpoints(self):
         """Test IDOR protection: User 2 cannot access, modify, or confirm User 1's syllabus."""
         # 1. User 2 attempts to GET User 1's staged syllabus -> 404/403
-        resp = self.client.get(f"/api/syllabus/analysis/{self.doc_id}?user_id={self.user2_id}")
-        self.assertEqual(resp.status_code, 404)
+        resp = self.client.get(f"/api/syllabus/analysis/{self.doc_id}?user_id={self.user2_id}", headers=self.headers2)
+        self.assertIn(resp.status_code, (403, 404))
 
         # 2. User 2 attempts to PUT User 1's staged syllabus -> 404/403
         put_resp = self.client.put(
             f"/api/syllabus/analysis/{self.doc_id}",
-            json={"user_id": self.user2_id, "units": []}
+            json={"user_id": self.user2_id, "units": []},
+            headers=self.headers2
         )
-        self.assertEqual(put_resp.status_code, 404)
+        self.assertIn(put_resp.status_code, (403, 404))
 
         # 3. User 2 attempts to CONFIRM User 1's staged syllabus -> 404/403
         conf_resp = self.client.post(
             f"/api/syllabus/confirm/{self.doc_id}",
-            json={"user_id": self.user2_id}
+            json={"user_id": self.user2_id},
+            headers=self.headers2
         )
-        self.assertEqual(conf_resp.status_code, 404)
+        self.assertIn(conf_resp.status_code, (403, 404))
 
     def test_08_txt_syllabus_upload_and_extraction(self):
         """Test uploading a .txt syllabus document, text extraction, and auto-analysis."""
@@ -379,14 +384,14 @@ class TestPhase3SyllabusAI(unittest.TestCase):
 
         txt_doc_id = payload["document_id"]
         # Verify staged analysis
-        analysis_resp = self.client.get(f"/api/syllabus/analysis/{txt_doc_id}?user_id={self.user1_id}")
+        analysis_resp = self.client.get(f"/api/syllabus/analysis/{txt_doc_id}?user_id={self.user1_id}", headers=self.headers1)
         self.assertEqual(analysis_resp.status_code, 200)
         analysis_data = analysis_resp.get_json()
         self.assertGreaterEqual(len(analysis_data["extracted_data"]["units"]), 1)
 
     def test_09_hierarchy_overview_endpoint(self):
         """Test retrieving structured hierarchy overview (Modules -> Units -> Topics)."""
-        resp = self.client.get(f"/api/hierarchy/overview/{self.subject1_id}")
+        resp = self.client.get(f"/api/hierarchy/overview/{self.subject1_id}", headers=self.headers1)
         self.assertEqual(resp.status_code, 200)
         data = resp.get_json()
 

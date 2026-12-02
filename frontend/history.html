@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-theme="light" lang="en">
+<html data-theme="dark" lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="css/design-system.css">
   <script>
-    const t = localStorage.getItem('examplanner_theme') || 'light';
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
     document.documentElement.setAttribute('data-theme', t);
   </script>
 </head>
@@ -75,7 +75,7 @@
       <!-- Main Content -->
       <main class="main-content">
         <!-- Streak Card -->
-        <div class="card mb-6" style="background:linear-gradient(135deg,var(--primary),#047857);color:#fff;">
+        <div class="card mb-6" style="background:linear-gradient(135deg,#0B1120 0%,#1D4ED8 60%,#2563EB 100%);border:1px solid rgba(59,130,246,0.38);color:#fff;box-shadow:0 10px 32px rgba(37,99,235,0.28);">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
             <div style="display:flex;align-items:center;gap:16px;">
               <div style="font-size:2.5rem;">🔥</div>

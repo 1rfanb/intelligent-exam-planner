@@ -295,7 +295,7 @@ def _call_gemini_api(prompt: str, json_mode: bool = True) -> Optional[str]:
     import urllib.error
 
     models_to_try = []
-    for m in (Config.GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-pro"):
+    for m in (Config.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-flash-latest"):
         if m and m not in models_to_try:
             models_to_try.append(m)
     generation_config = {

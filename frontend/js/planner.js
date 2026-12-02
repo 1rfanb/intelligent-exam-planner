@@ -144,20 +144,20 @@ function renderAutoPlan(plan, summary) {
 
         (sub.sessions || []).forEach(sess => {
             html += `
-                <div style="display: flex; align-items: center; justify-content: space-between; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px 16px; flex-wrap: wrap; gap: 10px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; flex-wrap: wrap; gap: 10px;">
                     <div style="display: flex; align-items: center; gap: 12px;">
                         <span class="badge-custom badge-primary" style="font-size: 0.8rem;">
                             Session #${sess.session_number}
                         </span>
                         <div>
-                            <strong style="font-size: 0.95rem; color: var(--text);">${escapeHtml(sess.topic_name)}</strong>
+                            <strong style="font-size: 0.95rem; color: var(--text-primary);">${escapeHtml(sess.topic_name)}</strong>
                             <span style="font-size: 0.8rem; color: var(--text-muted); margin-left: 6px;">
                                 &bull; Difficulty ${sess.topic_difficulty}/5
                             </span>
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 12px;">
-                        <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary);">
+                        <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary-light);">
                             ${sess.study_minutes} min study ${sess.break_after_minutes > 0 ? `+ ${sess.break_after_minutes} min break` : ''}
                         </span>
                         <button class="btn-sm btn-secondary-custom" onclick="prefillSessionLog(${sess.topic_id}, '${escapeHtml(sess.topic_name)}', ${sess.study_minutes})" style="padding: 4px 10px; font-size: 0.8rem;">
@@ -224,10 +224,10 @@ async function loadWeeklyPlan(userId) {
     weekly.forEach(day => {
         const isToday = day.day_number === 1;
         html += `
-            <div class="card" style="border-top: 4px solid ${isToday ? 'var(--primary)' : '#94A3B8'};">
+            <div class="card" style="border-top: 4px solid ${isToday ? '#3B82F6' : 'var(--border-strong)'};">
                 <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <strong style="font-size: 1rem; color: var(--text);">${day.day_name}</strong>
+                        <strong style="font-size: 1rem; color: var(--text-primary);">${day.day_name}</strong>
                         <span style="font-size: 0.8rem; color: var(--text-muted); margin-left: 6px;">(${formatDate(day.date)})</span>
                     </div>
                     <span class="badge-custom ${isToday ? 'badge-primary' : 'badge-info'}">
@@ -242,15 +242,15 @@ async function loadWeeklyPlan(userId) {
         } else {
             day.sessions.forEach(sess => {
                 html += `
-                    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px 12px;">
+                    <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
-                            <strong style="font-size: 0.9rem; color: var(--text);">${escapeHtml(sess.subject_name)}</strong>
-                            <span style="font-size: 0.75rem; font-weight: 600; color: var(--primary);">${sess.study_minutes}m</span>
+                            <strong style="font-size: 0.9rem; color: var(--text-primary);">${escapeHtml(sess.subject_name)}</strong>
+                            <span style="font-size: 0.75rem; font-weight: 600; color: var(--primary-light);">${sess.study_minutes}m</span>
                         </div>
                         <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 2px 0 4px 0;">
                             ${escapeHtml(sess.topic_name)}
                         </p>
-                        <span style="font-size: 0.75rem; color: #64748B; background: #E2E8F0; padding: 2px 6px; border-radius: 4px;">
+                        <span style="font-size: 0.75rem; color: var(--text-secondary); background: rgba(37, 99, 235, 0.14); border: 1px solid rgba(59, 130, 246, 0.25); padding: 2px 8px; border-radius: 6px; display: inline-block;">
                             ${sess.is_weak_topic ? '⚠️ ' : ''}${escapeHtml(sess.reason)}
                         </span>
                     </div>
@@ -301,11 +301,11 @@ async function loadRevisionSchedule(userId) {
     } else {
         dueToday.forEach(t => {
             html += `
-                <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 6px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;">
+                <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.28); border-radius: 10px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <strong style="font-size: 0.95rem; color: var(--text);">${escapeHtml(t.topic_name)}</strong>
+                        <strong style="font-size: 0.95rem; color: var(--text-primary);">${escapeHtml(t.topic_name)}</strong>
                         <p style="font-size: 0.8rem; color: var(--text-secondary); margin: 2px 0 0 0;">
-                            ${escapeHtml(t.subject_name)} &bull; <span style="color: #DC2626; font-weight: 600;">${t.revision_stage}</span>
+                            ${escapeHtml(t.subject_name)} &bull; <span style="color: #F87171; font-weight: 600;">${t.revision_stage}</span>
                         </p>
                     </div>
                     <button class="btn-sm btn-secondary-custom" onclick="prefillSessionLog(${t.topic_id}, '${escapeHtml(t.topic_name)}', 30)" style="padding: 4px 10px; font-size: 0.8rem;">
@@ -323,7 +323,7 @@ async function loadRevisionSchedule(userId) {
             <!-- Due This Week -->
             <div class="card" style="border-left: 4px solid #F59E0B;">
                 <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-                    <span style="font-weight: 700; color: #D97706;"><i class="bi bi-clock-history"></i> Due This Week (${dueThisWeek.length})</span>
+                    <span style="font-weight: 700; color: #FBBF24;"><i class="bi bi-clock-history"></i> Due This Week (${dueThisWeek.length})</span>
                     <span class="badge-custom badge-warning">Stage 1 Review</span>
                 </div>
                 <div class="card-body" style="display: flex; flex-direction: column; gap: 10px;">
@@ -334,9 +334,9 @@ async function loadRevisionSchedule(userId) {
     } else {
         dueThisWeek.forEach(t => {
             html += `
-                <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 6px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;">
+                <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 10px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <strong style="font-size: 0.95rem; color: var(--text);">${escapeHtml(t.topic_name)}</strong>
+                        <strong style="font-size: 0.95rem; color: var(--text-primary);">${escapeHtml(t.topic_name)}</strong>
                         <p style="font-size: 0.8rem; color: var(--text-secondary); margin: 2px 0 0 0;">
                             ${escapeHtml(t.subject_name)} &bull; ${t.revision_stage}
                         </p>
@@ -431,27 +431,27 @@ async function loadSessionSummary(userId) {
 
     const data = res.data;
     container.innerHTML = `
-        <div style="display: flex; align-items: center; justify-content: space-between; background: #FFF7ED; border: 1px solid #FFEDD5; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(37, 99, 235, 0.14); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 12px; padding: 16px; margin-bottom: 20px;">
             <div style="display: flex; align-items: center; gap: 12px;">
-                <i class="bi bi-fire" style="font-size: 2rem; color: #EA580C;"></i>
+                <i class="bi bi-fire" style="font-size: 2rem; color: #60A5FA;"></i>
                 <div>
-                    <h4 style="margin: 0; font-size: 1.15rem; color: #9A3412;">Study Streak</h4>
-                    <p style="margin: 0; font-size: 0.85rem; color: #C2410C;">Consecutive study days completed</p>
+                    <h4 style="margin: 0; font-size: 1.15rem; color: var(--text-primary);">Study Streak</h4>
+                    <p style="margin: 0; font-size: 0.85rem; color: var(--text-secondary);">Consecutive study days completed</p>
                 </div>
             </div>
-            <span style="font-size: 1.8rem; font-weight: 800; color: #EA580C;">
+            <span style="font-size: 1.8rem; font-weight: 800; color: #60A5FA;">
                 ${data.study_streak_days} ${data.study_streak_days === 1 ? 'Day' : 'Days'}
             </span>
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
-            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px; text-align: center;">
+            <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center;">
                 <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Planned Study</span>
-                <h3 style="margin: 4px 0 0 0; color: var(--text);">${data.total_planned_hours} hrs</h3>
+                <h3 style="margin: 4px 0 0 0; color: var(--text-primary);">${data.total_planned_hours} hrs</h3>
             </div>
-            <div style="background: #F0FDF4; border: 1px solid #DCFCE7; border-radius: 6px; padding: 12px; text-align: center;">
-                <span style="font-size: 0.75rem; text-transform: uppercase; color: #166534; font-weight: 600;">Actual Study</span>
-                <h3 style="margin: 4px 0 0 0; color: #15803D;">${data.total_actual_hours} hrs</h3>
+            <div style="background: rgba(37, 99, 235, 0.14); border: 1px solid rgba(59, 130, 246, 0.28); border-radius: 10px; padding: 12px; text-align: center;">
+                <span style="font-size: 0.75rem; text-transform: uppercase; color: #60A5FA; font-weight: 600;">Actual Study</span>
+                <h3 style="margin: 4px 0 0 0; color: #93C5FD;">${data.total_actual_hours} hrs</h3>
             </div>
         </div>
 
@@ -460,8 +460,8 @@ async function loadSessionSummary(userId) {
                 <span style="font-weight: 600;">Schedule Adherence</span>
                 <strong>${data.adherence_percentage}%</strong>
             </div>
-            <div class="progress" style="height: 8px; background: #E2E8F0; border-radius: 4px; overflow: hidden;">
-                <div class="progress-bar" style="width: ${Math.min(100, data.adherence_percentage)}%; background: ${data.adherence_percentage >= 80 ? '#10B981' : '#F59E0B'};"></div>
+            <div class="progress" style="height: 8px;">
+                <div class="progress-bar" style="width: ${Math.min(100, data.adherence_percentage)}%; background: ${data.adherence_percentage >= 80 ? 'linear-gradient(90deg, #2563EB, #60A5FA)' : '#F59E0B'};"></div>
             </div>
             <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 8px;">
                 ${data.completed_sessions} completed session(s) &bull; ${data.missed_sessions} missed session(s)
@@ -512,7 +512,7 @@ async function initCustomPlanBuilder(userId) {
         let html = '<div style="display: flex; flex-direction: column; gap: 8px;">';
         pending.forEach(t => {
             html += `
-                <div style="display: flex; justify-content: space-between; align-items: center; background: #F8FAFC; border: 1px solid #E2E8F0; padding: 8px 12px; border-radius: 4px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-secondary); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px;">
                     <div>
                         <strong style="font-size: 0.9rem;">${escapeHtml(t.topic_name)}</strong>
                         <span style="font-size: 0.75rem; color: var(--text-muted); margin-left: 6px;">Diff: ${t.difficulty}/5</span>

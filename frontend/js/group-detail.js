@@ -39,24 +39,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 function initTheme() {
-  const saved = localStorage.getItem('examplanner_theme') || 'light';
+  const saved = typeof getStoredTheme === 'function'
+    ? getStoredTheme()
+    : (localStorage.getItem('examplanner_theme') || 'dark');
   applyTheme(saved);
-  const btn = document.getElementById('themeToggle');
-  if (btn) {
-    btn.onclick = () => {
-      const current = document.documentElement.getAttribute('data-theme') || 'light';
-      applyTheme(current === 'dark' ? 'light' : 'dark');
-    };
-  }
 }
 
 function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('examplanner_theme', theme);
-  const icon = document.getElementById('themeIcon');
-  const label = document.getElementById('themeLabel');
-  if (icon) icon.className = theme === 'dark' ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
-  if (label) label.textContent = theme === 'dark' ? 'Dark' : 'Light';
+  if (typeof applyAppTheme === 'function') {
+    applyAppTheme(theme);
+  } else {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('examplanner_theme', theme);
+  }
 }
 
 /* ─── GROUP METADATA ─── */
@@ -319,9 +314,9 @@ function renderResourceGrid(containerId, list, emptyMsg) {
           <span><i class="bi bi-download"></i> ${r.download_count} · <i class="bi bi-heart"></i> ${r.likes_count}</span>
         </div>
         <div style="display:flex;gap:6px;">
-          <a href="${API_BASE_URL}/api/resources/${r.id}/download?user_id=${currentUserId}" class="btn btn-sm btn-primary" style="flex:1;text-decoration:none;" download>
+          <button type="button" class="btn btn-sm btn-primary" style="flex:1;" onclick="apiDownload('/api/resources/${r.id}/download?user_id=${currentUserId}', '${escapeHtml(r.title || 'resource')}')">
             <i class="bi bi-download"></i> Download
-          </a>
+          </button>
           <button class="btn btn-sm btn-secondary" onclick="openCommentsModal(${r.id}, '${escapeHtml(r.title)}')">
             <i class="bi bi-chat"></i> ${r.comments_count || 0}
           </button>

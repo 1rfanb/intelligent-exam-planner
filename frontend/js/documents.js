@@ -193,9 +193,9 @@ function renderDocumentsTable(docs) {
                         <button type="button" class="btn-sm btn-secondary-custom" onclick="viewDocDetails(${doc.document_id})" title="View Details & Extracted Text">
                             <i class="bi bi-eye"></i>
                         </button>
-                        <a href="${API_BASE_URL}/api/documents/download/${doc.document_id}?user_id=${getUserId()}" class="btn-sm btn-secondary-custom" title="Download PDF" download style="text-decoration: none; display: inline-flex; align-items: center;">
+                        <button type="button" class="btn-sm btn-secondary-custom" onclick="apiDownload('/api/documents/download/${doc.document_id}?user_id=${getUserId()}', '${escapeHtml(doc.original_filename)}')" title="Download File" style="display: inline-flex; align-items: center;">
                             <i class="bi bi-download"></i>
-                        </a>
+                        </button>
                         <button type="button" class="btn-sm btn-danger-custom" onclick="deleteDocPrompt(${doc.document_id}, '${escapeHtml(doc.original_filename)}')" title="Delete Document" style="background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; padding: 4px 8px; border-radius: 4px; cursor: pointer;">
                             <i class="bi bi-trash"></i>
                         </button>
@@ -308,7 +308,11 @@ async function viewDocDetails(docId) {
 
     const downloadBtn = document.getElementById('detailDownloadBtn');
     if (downloadBtn) {
-        downloadBtn.href = `${API_BASE_URL}/api/documents/download/${docId}?user_id=${userId}`;
+        downloadBtn.href = '#';
+        downloadBtn.onclick = (e) => {
+            e.preventDefault();
+            apiDownload(`/api/documents/download/${docId}?user_id=${userId}`, doc.original_filename || 'document');
+        };
     }
 
     openModal('viewDocModal');
@@ -407,9 +411,9 @@ async function loadPyqAnalysis(userId, subjectId) {
     // 1. Educational Disclaimer
     if (data.disclaimer) {
         html += `
-            <div style="background: #F3E8FF; border-left: 4px solid var(--accent); border-radius: var(--radius-sm); padding: 12px 18px; margin-bottom: 20px; display: flex; align-items: flex-start; gap: 12px;">
-                <i class="bi bi-info-circle-fill" style="color: var(--accent); font-size: 1.2rem; margin-top: 2px;"></i>
-                <p style="font-size: 0.85rem; color: #4A154B; margin: 0; line-height: 1.5;">
+            <div style="background: rgba(37, 99, 235, 0.12); border-left: 4px solid var(--accent); border-radius: var(--radius-sm); padding: 12px 18px; margin-bottom: 20px; display: flex; align-items: flex-start; gap: 12px;">
+                <i class="bi bi-info-circle-fill" style="color: var(--primary-light); font-size: 1.2rem; margin-top: 2px;"></i>
+                <p style="font-size: 0.85rem; color: var(--text-primary); margin: 0; line-height: 1.5;">
                     ${escapeHtml(data.disclaimer)}
                 </p>
             </div>
@@ -419,24 +423,24 @@ async function loadPyqAnalysis(userId, subjectId) {
     // 2. Summary Stats Cards
     html += `
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
-            <div class="card" style="padding: 16px 20px; border-left: 4px solid var(--primary);">
+            <div class="card" style="padding: 16px 20px; border-left: 4px solid #2563EB;">
                 <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">PYQ Papers</div>
-                <div style="font-size: 1.8rem; font-weight: 800; color: var(--text);">${data.total_papers || 1}</div>
+                <div style="font-size: 1.8rem; font-weight: 800; color: var(--text-primary);">${data.total_papers || 1}</div>
                 <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Exam documents parsed</div>
             </div>
             <div class="card" style="padding: 16px 20px; border-left: 4px solid #3B82F6;">
                 <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Questions Detected</div>
-                <div style="font-size: 1.8rem; font-weight: 800; color: #1D4ED8;">${data.total_questions}</div>
+                <div style="font-size: 1.8rem; font-weight: 800; color: #60A5FA;">${data.total_questions}</div>
                 <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Total parsed questions</div>
             </div>
-            <div class="card" style="padding: 16px 20px; border-left: 4px solid #10B981;">
+            <div class="card" style="padding: 16px 20px; border-left: 4px solid #60A5FA;">
                 <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Unique Questions</div>
-                <div style="font-size: 1.8rem; font-weight: 800; color: #047857;">${data.unique_questions}</div>
+                <div style="font-size: 1.8rem; font-weight: 800; color: #93C5FD;">${data.unique_questions}</div>
                 <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Distinct problem statements</div>
             </div>
             <div class="card" style="padding: 16px 20px; border-left: 4px solid #F59E0B;">
                 <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">Repeated Clusters</div>
-                <div style="font-size: 1.8rem; font-weight: 800; color: #B45309;">${data.duplicate_clusters ? data.duplicate_clusters.filter(c => c.count > 1).length : 0}</div>
+                <div style="font-size: 1.8rem; font-weight: 800; color: #FBBF24;">${data.duplicate_clusters ? data.duplicate_clusters.filter(c => c.count > 1).length : 0}</div>
                 <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Recurring exam questions</div>
             </div>
         </div>
@@ -722,11 +726,11 @@ ${escapeHtml(data.answer)}
 
             data.sources.forEach((s, idx) => {
                 ansHtml += `
-                    <div style="background: #F8FAFC; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px;">
-                        <strong style="font-size: 0.82rem; color: var(--primary); display: block; margin-bottom: 4px;">
+                    <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px;">
+                        <strong style="font-size: 0.82rem; color: var(--primary-light); display: block; margin-bottom: 4px;">
                             [Source ${idx + 1}] ${escapeHtml(s.filename)}
                         </strong>
-                        <p style="font-size: 0.8rem; color: #475569; margin: 0; font-family: monospace;">
+                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin: 0; font-family: monospace;">
                             ${escapeHtml(s.excerpt)}
                         </p>
                     </div>

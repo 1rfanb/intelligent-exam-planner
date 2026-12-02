@@ -201,8 +201,8 @@ function renderSyllabusHierarchyTree(userId, subjectId, hierarchyData, fallbackT
                         <div style="display: flex; align-items: center; gap: 12px;">
                             <div style="width: 100px; text-align: right;">
                                 <span style="font-size: 0.8rem; font-weight: 600;">${modProgressPct}%</span>
-                                <div class="progress" style="height: 6px; background: #E2E8F0; margin-top: 2px;">
-                                    <div class="progress-bar" style="width: ${modProgressPct}%; background: var(--primary);"></div>
+                                <div class="progress" style="height: 6px; margin-top: 2px;">
+                                    <div class="progress-bar" style="width: ${modProgressPct}%;"></div>
                                 </div>
                             </div>
                             <i class="bi bi-chevron-down" id="modIcon_${mod.module_id}"></i>
@@ -217,7 +217,7 @@ function renderSyllabusHierarchyTree(userId, subjectId, hierarchyData, fallbackT
                 modUnits.forEach(unit => {
                     const uTopics = unit.topics || [];
                     html += `
-                        <div class="unit-section" style="margin-bottom: 16px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 16px;">
+                        <div class="unit-section" style="margin-bottom: 16px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px;">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                                 <h5 style="margin: 0; font-size: 0.95rem; color: var(--text); font-weight: 600;">
                                     <i class="bi bi-bookmark text-primary" style="margin-right: 6px;"></i>
@@ -296,7 +296,7 @@ function renderTopicsTableHtml(topics) {
                     </select>
                 </td>
                 <td style="width: 70px; text-align: center;">
-                    <button type="button" class="btn-sm btn-danger-custom" onclick="deleteTopicPrompt(${topic.topic_id || topic.id}, '${escapeHtml(topic.topic_name)}')" title="Delete Topic" style="padding: 3px 8px; background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; border-radius: 4px; cursor: pointer;">
+                    <button type="button" class="btn-sm btn-danger-custom" onclick="deleteTopicPrompt(${topic.topic_id || topic.id}, '${escapeHtml(topic.topic_name)}')" title="Delete Topic" style="padding: 4px 8px; background: rgba(239,68,68,0.16); color: #F87171; border: 1px solid rgba(239,68,68,0.32); border-radius: 6px; cursor: pointer;">
                         <i class="bi bi-trash"></i>
                     </button>
                 </td>
@@ -598,8 +598,8 @@ function renderStagedReview(analysisRecord) {
         const uTopics = u.topics || [];
 
         html += `
-            <div class="card staged-unit-card" data-unit-idx="${uIdx}" style="background: #FFF; border: 1px solid #E2E8F0; border-radius: 8px;">
-                <div class="card-header" style="background: #F8FAFC; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px;">
+            <div class="card staged-unit-card" data-unit-idx="${uIdx}" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;">
+                <div class="card-header" style="background: var(--bg-secondary); display: flex; justify-content: space-between; align-items: center; padding: 12px 16px;">
                     <div style="display: flex; align-items: center; gap: 8px; flex: 1;">
                         <span class="badge-custom badge-primary">Unit ${uNum}</span>
                         <input type="text" class="form-input staged-unit-name" value="${escapeHtml(uName)}" style="font-weight: 600; width: 60%;" onchange="updateStagedUnitName(${uIdx}, this.value)" />
@@ -640,7 +640,7 @@ function renderStagedReview(analysisRecord) {
                         <input type="number" class="form-input" min="15" max="360" step="15" value="${t.estimated_duration || 60}" style="width: 90px; font-size: 0.85rem;" onchange="updateStagedTopicField(${uIdx}, ${tIdx}, 'estimated_duration', parseInt(this.value))" />
                     </td>
                     <td style="text-align: center;">
-                        <button class="btn-sm btn-danger-custom" onclick="removeStagedTopic(${uIdx}, ${tIdx})" title="Remove topic" style="background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; padding: 3px 7px; border-radius: 4px; cursor: pointer;">
+                        <button class="btn-sm btn-danger-custom" onclick="removeStagedTopic(${uIdx}, ${tIdx})" title="Remove topic" style="background: rgba(239,68,68,0.16); color: #F87171; border: 1px solid rgba(239,68,68,0.32); padding: 4px 8px; border-radius: 6px; cursor: pointer;">
                             <i class="bi bi-trash"></i>
                         </button>
                     </td>

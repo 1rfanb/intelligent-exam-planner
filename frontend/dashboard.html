@@ -1,9 +1,13 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard — Intelligent Exam Planner</title>
+  <script>
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
 
   <!-- Design System -->
   <link rel="stylesheet" href="css/design-system.css" />
@@ -20,7 +24,8 @@
   <style>
     /* ── Hero Welcome Bar ── */
     .hero-bar {
-      background: linear-gradient(135deg, var(--primary) 0%, #047857 40%, var(--lime) 100%);
+      background: linear-gradient(135deg, #0B1120 0%, #1D4ED8 58%, #2563EB 100%);
+      border: 1px solid rgba(59, 130, 246, 0.38);
       border-radius: var(--radius-xl);
       padding: 28px 32px;
       display: flex;
@@ -30,7 +35,7 @@
       margin-bottom: 24px;
       position: relative;
       overflow: hidden;
-      box-shadow: var(--shadow-lg);
+      box-shadow: 0 12px 38px rgba(0, 0, 0, 0.5), 0 0 28px rgba(37, 99, 235, 0.28);
     }
     .hero-bar::before {
       content: '';
@@ -396,7 +401,7 @@
     <nav class="sidebar-nav" id="sidebarNav">
       <!-- Core -->
       <span class="nav-section-label">Core</span>
-      <a href="dashboard.html" class="nav-link">
+      <a href="dashboard.html" class="nav-link active">
         <i class="bi bi-grid-1x2-fill"></i> Dashboard
       </a>
       <a href="subjects.html" class="nav-link">
@@ -406,10 +411,28 @@
         <i class="bi bi-journals"></i> Syllabus Tracker
       </a>
 
-      <!-- Planning -->
-      <span class="nav-section-label">Planning</span>
+      <!-- AI & Practice -->
+      <span class="nav-section-label">AI &amp; Practice</span>
+      <a href="ai-assistant.html" class="nav-link">
+        <i class="bi bi-robot"></i> AI Study Assistant
+      </a>
+      <a href="mock-tests.html" class="nav-link">
+        <i class="bi bi-patch-question-fill"></i> Mock Tests &amp; Quizzes
+      </a>
+      <a href="flashcards.html" class="nav-link">
+        <i class="bi bi-card-checklist"></i> Spaced Flashcards
+      </a>
+      <a href="mindmaps.html" class="nav-link">
+        <i class="bi bi-diagram-3-fill"></i> Syllabus Mind Maps
+      </a>
+
+      <!-- Planning & Schedule -->
+      <span class="nav-section-label">Planning &amp; Schedule</span>
       <a href="daily-planner.html" class="nav-link">
-        <i class="bi bi-robot"></i> AI Study Planner
+        <i class="bi bi-calendar2-check-fill"></i> AI Study Planner
+      </a>
+      <a href="calendar.html" class="nav-link">
+        <i class="bi bi-calendar-event-fill"></i> Academic Calendar
       </a>
       <a href="semester-planner.html" class="nav-link">
         <i class="bi bi-calendar3"></i> Semester Planner
@@ -421,8 +444,11 @@
         <i class="bi bi-clipboard2-check-fill"></i> My Exams
       </a>
 
-      <!-- Analytics -->
-      <span class="nav-section-label">Analytics</span>
+      <!-- Analytics & Diagnostics -->
+      <span class="nav-section-label">Analytics &amp; Diagnostics</span>
+      <a href="readiness.html" class="nav-link">
+        <i class="bi bi-speedometer2"></i> Exam Readiness
+      </a>
       <a href="analytics.html" class="nav-link">
         <i class="bi bi-graph-up-arrow"></i> Analytics
       </a>
@@ -433,10 +459,19 @@
         <i class="bi bi-exclamation-triangle-fill"></i> Priority Topics
       </a>
 
-      <!-- Collaboration -->
-      <span class="nav-section-label">Collaboration</span>
+      <!-- Focus & Community -->
+      <span class="nav-section-label">Focus &amp; Community</span>
+      <a href="focus.html" class="nav-link">
+        <i class="bi bi-hourglass-split"></i> Focus Timer
+      </a>
       <a href="study-groups.html" class="nav-link">
         <i class="bi bi-people-fill"></i> Study Groups
+      </a>
+      <a href="shared-notes.html" class="nav-link">
+        <i class="bi bi-journal-text"></i> Shared Notes
+      </a>
+      <a href="leaderboard.html" class="nav-link">
+        <i class="bi bi-trophy-fill"></i> Leaderboard
       </a>
       <a href="notifications.html" class="nav-link">
         <i class="bi bi-bell-fill"></i> Notifications
@@ -444,8 +479,8 @@
 
       <!-- Account -->
       <span class="nav-section-label">Account</span>
-      <a href="#settings" class="nav-link">
-        <i class="bi bi-gear-fill"></i> Settings
+      <a href="#settings" id="settingsNavLink" class="nav-link">
+        <i class="bi bi-gear-fill"></i> Profile &amp; Settings
       </a>
       <button class="nav-link" onclick="logout()" style="border:none;background:none;cursor:pointer;color:var(--danger);">
         <i class="bi bi-box-arrow-left" style="color:var(--danger);"></i> Logout
@@ -498,8 +533,8 @@
 
       <!-- Theme toggle -->
       <button class="theme-toggle" id="themeToggle" title="Toggle theme">
-        <i class="bi bi-sun-fill" id="themeIcon"></i>
-        <span id="themeLabel">Light</span>
+        <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+        <span id="themeLabel">Dark</span>
       </button>
 
       <!-- User chip -->
@@ -691,25 +726,45 @@
       <h2 class="section-title">⚡ Quick <span>Actions</span></h2>
     </div>
     <div class="quick-actions-grid mb-6">
-      <a href="#" class="quick-action-card card-hover" id="qaLogSession">
-        <span class="qa-emoji">📚</span>
-        <div class="qa-title">Add Study Session</div>
-        <div class="qa-desc">Log what you studied today</div>
+      <a href="ai-assistant.html" class="quick-action-card card-hover">
+        <span class="qa-emoji">🤖</span>
+        <div class="qa-title">AI Study Assistant</div>
+        <div class="qa-desc">Concept explanations &amp; voice tutor</div>
       </a>
-      <a href="syllabus.html" class="quick-action-card card-hover">
-        <span class="qa-emoji">📖</span>
-        <div class="qa-title">Upload Syllabus</div>
-        <div class="qa-desc">Track your syllabus progress</div>
+      <a href="mock-tests.html" class="quick-action-card card-hover">
+        <span class="qa-emoji">✍️</span>
+        <div class="qa-title">Mock Tests</div>
+        <div class="qa-desc">Timed quizzes &amp; instant scoring</div>
       </a>
-      <a href="documents.html" class="quick-action-card card-hover">
-        <span class="qa-emoji">📝</span>
-        <div class="qa-title">PYQ Analysis</div>
-        <div class="qa-desc">Analyse past year questions</div>
+      <a href="flashcards.html" class="quick-action-card card-hover">
+        <span class="qa-emoji">🗂️</span>
+        <div class="qa-title">SM-2 Flashcards</div>
+        <div class="qa-desc">Spaced repetition active recall</div>
       </a>
-      <a href="study-groups.html" class="quick-action-card card-hover">
-        <span class="qa-emoji">👥</span>
-        <div class="qa-title">Study Groups</div>
-        <div class="qa-desc">Collaborate with peers</div>
+      <a href="readiness.html" class="quick-action-card card-hover">
+        <span class="qa-emoji">🎯</span>
+        <div class="qa-title">Exam Readiness</div>
+        <div class="qa-desc">Predictive preparation index</div>
+      </a>
+      <a href="focus.html" class="quick-action-card card-hover">
+        <span class="qa-emoji">⏳</span>
+        <div class="qa-title">Focus Mode</div>
+        <div class="qa-desc">Pomodoro timer with ambient sounds</div>
+      </a>
+      <a href="calendar.html" class="quick-action-card card-hover">
+        <span class="qa-emoji">📅</span>
+        <div class="qa-title">Academic Calendar</div>
+        <div class="qa-desc">Exams schedule &amp; .ics sync</div>
+      </a>
+      <a href="mindmaps.html" class="quick-action-card card-hover">
+        <span class="qa-emoji">🧠</span>
+        <div class="qa-title">Syllabus Mind Maps</div>
+        <div class="qa-desc">Visual topic dependency graph</div>
+      </a>
+      <a href="leaderboard.html" class="quick-action-card card-hover">
+        <span class="qa-emoji">🏆</span>
+        <div class="qa-title">Leaderboard</div>
+        <div class="qa-desc">Badges, XP points &amp; streaks</div>
       </a>
     </div>
 
@@ -756,6 +811,78 @@
         <button class="btn btn-primary" id="saveSessionBtn" onclick="saveStudySession()">
           <i class="bi bi-check2"></i> Save Session
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       MODAL — Profile & Account Settings
+  ═══════════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="profileSettingsModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal" style="max-width: 540px;">
+      <div class="modal-header">
+        <div>
+          <span class="modal-title" id="profileModalTitle">⚙️ Profile &amp; Account Settings</span>
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;" id="profXpSummary">Student Account</div>
+        </div>
+        <button class="modal-close" onclick="closeProfileSettingsModal()" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="profileSettingsForm" onsubmit="saveProfileSettings(event)">
+          <div style="margin-bottom:14px;padding:10px 14px;border-radius:10px;background:var(--bg-secondary);border:1px solid var(--border);font-size:0.82rem;color:var(--text-secondary);">
+            Signed in as <strong id="profEmail" style="color:var(--text-primary);">...</strong>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="profName">Display Name</label>
+              <input type="text" class="form-control" id="profName" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profUsername">Username</label>
+              <input type="text" class="form-control" id="profUsername" />
+            </div>
+          </div>
+          <div class="grid-2" style="align-items:center;">
+            <div class="form-group">
+              <label class="form-label" for="profDailyGoal">Daily Study Goal (mins)</label>
+              <input type="number" class="form-control" id="profDailyGoal" min="15" max="720" step="15" value="120" />
+            </div>
+            <div class="form-group" style="padding-top:18px;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.85rem;color:var(--text-primary);font-weight:600;">
+                <input type="checkbox" id="profLeaderboardVisible" checked style="width:16px;height:16px;accent-color:var(--primary);" />
+                Show on Leaderboard
+              </label>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-bottom:20px;">
+            <button type="submit" class="btn btn-primary" id="saveProfileBtn">
+              <i class="bi bi-check2"></i> Save Changes
+            </button>
+          </div>
+        </form>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+
+        <form onsubmit="changeAccountPassword(event)">
+          <div style="font-size:0.88rem;font-weight:700;color:var(--text-primary);margin-bottom:10px;">
+            <i class="bi bi-shield-lock text-primary"></i> Change Password
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="profCurrentPwd">Current Password</label>
+              <input type="password" class="form-control" id="profCurrentPwd" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profNewPwd">New Password (6+ chars)</label>
+              <input type="password" class="form-control" id="profNewPwd" minlength="6" required />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="submit" class="btn btn-secondary">
+              <i class="bi bi-key"></i> Update Password
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   </div>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-theme="light" lang="en">
+<html data-theme="dark" lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="css/design-system.css">
   <script>
-    const t = localStorage.getItem('examplanner_theme') || 'light';
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
     document.documentElement.setAttribute('data-theme', t);
   </script>
   <style>
@@ -192,6 +192,23 @@
                 The background scheduler runs continuously on the server and checks for upcoming exam milestones. It functions reliably even when your browser is closed.
               </p>
             </div>
+          </div>
+        </div>
+
+        <!-- In-App Notifications Inbox -->
+        <div class="card mb-6">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🔔 In-App Notifications <span id="inAppUnreadBadge" class="badge badge-blue" style="margin-left:8px;display:none;">0 Unread</span></div>
+              <div class="card-subtitle">Real-time alerts, exam reminders, and system updates</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm btn-secondary" onclick="loadInAppNotifications()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+              <button class="btn btn-sm btn-primary" id="markAllReadBtn" onclick="markAllNotificationsRead()"><i class="bi bi-check2-all"></i> Mark All Read</button>
+            </div>
+          </div>
+          <div id="inAppNotifContainer">
+            <div class="loading-state"><div class="spinner"></div><span>Loading notifications...</span></div>
           </div>
         </div>
 

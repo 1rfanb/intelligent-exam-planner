@@ -58,7 +58,7 @@ class Config:
     # AI & Analysis settings
     AI_API_KEY = os.getenv("AI_API_KEY") or os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY")
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY") or AI_API_KEY
-    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
     AI_PROVIDER = os.getenv("AI_PROVIDER", "auto")
 

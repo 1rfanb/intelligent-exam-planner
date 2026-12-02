@@ -92,7 +92,7 @@ def call_gemini_api(prompt):
         return None
 
     candidates_models = []
-    for m in (Config.GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"):
+    for m in (Config.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-flash-latest"):
         if m and m not in candidates_models:
             candidates_models.append(m)
 

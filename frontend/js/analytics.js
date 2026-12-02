@@ -1,5 +1,6 @@
 /* ============================================================
-   analytics.js — Controller for Analytics & Visual Performance (Emerald Theme)
+   analytics.js — Controller for Analytics & Visual Performance
+   Electric Blue + Black Dark Theme
    Uses REAL backend data only:
    - GET /api/study-progress/<user_id>
    - GET /api/study-plan-history/<user_id>
@@ -12,6 +13,8 @@ let progressChartInstance = null;
 let topicDistributionChartInstance = null;
 let historyTimeChartInstance = null;
 let currentUserId = null;
+let _cachedProgressList = [];
+let _cachedWeeklyBreakdown = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
   if (!requireAuth()) return;
@@ -21,28 +24,31 @@ document.addEventListener('DOMContentLoaded', async () => {
   currentUserId = getUserId();
   if (!currentUserId) return;
 
+  window.addEventListener('themechange', () => {
+    if (_cachedProgressList.length) {
+      renderSubjectProgressBarChart(_cachedProgressList);
+      renderTopicStatusDoughnutChart(_cachedProgressList);
+    }
+    renderHistoryVelocityChart(_cachedWeeklyBreakdown);
+  });
+
   await loadRealAnalytics(currentUserId);
 });
 
 function initTheme() {
-  const saved = localStorage.getItem('examplanner_theme') || 'light';
+  const saved = typeof getStoredTheme === 'function'
+    ? getStoredTheme()
+    : (localStorage.getItem('examplanner_theme') || 'dark');
   applyTheme(saved);
-  const btn = document.getElementById('themeToggle');
-  if (btn) {
-    btn.onclick = () => {
-      const current = document.documentElement.getAttribute('data-theme') || 'light';
-      applyTheme(current === 'dark' ? 'light' : 'dark');
-    };
-  }
 }
 
 function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('examplanner_theme', theme);
-  const icon = document.getElementById('themeIcon');
-  const label = document.getElementById('themeLabel');
-  if (icon) icon.className = theme === 'dark' ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
-  if (label) label.textContent = theme === 'dark' ? 'Dark' : 'Light';
+  if (typeof applyAppTheme === 'function') {
+    applyAppTheme(theme);
+  } else {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('examplanner_theme', theme);
+  }
 }
 
 async function loadRealAnalytics(userId) {
@@ -100,6 +106,7 @@ async function loadRealAnalytics(userId) {
 }
 
 function renderSubjectProgressBarChart(progressList) {
+  _cachedProgressList = progressList || [];
   const canvas = document.getElementById('progressSubjectChart');
   if (!canvas) return;
 
@@ -108,6 +115,11 @@ function renderSubjectProgressBarChart(progressList) {
 
   if (progressChartInstance) progressChartInstance.destroy();
 
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  const tickColor = isDark ? '#94A3B8' : '#475569';
+  const gridColor = isDark ? 'rgba(59, 130, 246, 0.14)' : 'rgba(37, 99, 235, 0.1)';
+  const blueShades = ['#2563EB', '#3B82F6', '#60A5FA', '#1D4ED8', '#93C5FD'];
+
   progressChartInstance = new Chart(canvas, {
     type: 'bar',
     data: {
@@ -115,8 +127,8 @@ function renderSubjectProgressBarChart(progressList) {
       datasets: [{
         label: 'Completion %',
         data: data,
-        backgroundColor: 'rgba(5, 150, 105, 0.75)',
-        borderColor: '#047857',
+        backgroundColor: data.map((_, i) => blueShades[i % blueShades.length]),
+        borderColor: '#60A5FA',
         borderWidth: 1.5,
         borderRadius: 8
       }]
@@ -128,13 +140,23 @@ function renderSubjectProgressBarChart(progressList) {
         y: {
           beginAtZero: true,
           max: 100,
-          ticks: { callback: val => val + '%' },
-          grid: { color: 'rgba(16,185,129,0.1)' }
+          ticks: { color: tickColor, callback: val => val + '%' },
+          grid: { color: gridColor }
         },
-        x: { grid: { display: false } }
+        x: {
+          grid: { display: false },
+          ticks: { color: tickColor }
+        }
       },
       plugins: {
-        legend: { display: false }
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: isDark ? '#0B1120' : '#FFFFFF',
+          titleColor: isDark ? '#F8FAFC' : '#0F172A',
+          bodyColor: isDark ? '#60A5FA' : '#2563EB',
+          borderColor: isDark ? '#1E293B' : '#CBD5E1',
+          borderWidth: 1
+        }
       }
     }
   });
@@ -162,14 +184,17 @@ function renderTopicStatusDoughnutChart(progressList) {
 
   if (topicDistributionChartInstance) topicDistributionChartInstance.destroy();
 
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  const tickColor = isDark ? '#94A3B8' : '#475569';
+
   topicDistributionChartInstance = new Chart(canvas, {
     type: 'doughnut',
     data: {
       labels: ['Completed', 'In Progress', 'Pending'],
       datasets: [{
         data: [completed, learning, pending],
-        backgroundColor: ['#10B981', '#F59E0B', '#E5E7EB'],
-        borderColor: '#FFFFFF',
+        backgroundColor: ['#2563EB', '#60A5FA', isDark ? '#1E293B' : '#CBD5E1'],
+        borderColor: isDark ? '#111827' : '#FFFFFF',
         borderWidth: 3,
         hoverOffset: 6
       }]
@@ -180,7 +205,14 @@ function renderTopicStatusDoughnutChart(progressList) {
       plugins: {
         legend: {
           position: 'bottom',
-          labels: { boxWidth: 14, font: { family: "'Plus Jakarta Sans', sans-serif" } }
+          labels: { color: tickColor, boxWidth: 14, font: { family: "'Plus Jakarta Sans', sans-serif" } }
+        },
+        tooltip: {
+          backgroundColor: isDark ? '#0B1120' : '#FFFFFF',
+          titleColor: isDark ? '#F8FAFC' : '#0F172A',
+          bodyColor: isDark ? '#60A5FA' : '#2563EB',
+          borderColor: isDark ? '#1E293B' : '#CBD5E1',
+          borderWidth: 1
         }
       },
       cutout: '68%'
@@ -189,6 +221,7 @@ function renderTopicStatusDoughnutChart(progressList) {
 }
 
 function renderHistoryVelocityChart(weeklyBreakdown) {
+  _cachedWeeklyBreakdown = weeklyBreakdown || [];
   const canvas = document.getElementById('historyTimelineChart');
   if (!canvas) return;
 
@@ -203,6 +236,10 @@ function renderHistoryVelocityChart(weeklyBreakdown) {
 
   if (historyTimeChartInstance) historyTimeChartInstance.destroy();
 
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  const tickColor = isDark ? '#94A3B8' : '#475569';
+  const gridColor = isDark ? 'rgba(59, 130, 246, 0.14)' : 'rgba(37, 99, 235, 0.1)';
+
   historyTimeChartInstance = new Chart(canvas, {
     type: 'line',
     data: {
@@ -210,11 +247,12 @@ function renderHistoryVelocityChart(weeklyBreakdown) {
       datasets: [{
         label: 'Study Hours',
         data: hoursData,
-        borderColor: '#059669',
-        backgroundColor: 'rgba(16, 185, 129, 0.15)',
+        borderColor: '#3B82F6',
+        backgroundColor: 'rgba(37, 99, 235, 0.18)',
         tension: 0.35,
         fill: true,
-        pointBackgroundColor: '#84CC16',
+        pointBackgroundColor: '#60A5FA',
+        pointBorderColor: '#FFFFFF',
         pointRadius: 5
       }]
     },
@@ -224,13 +262,23 @@ function renderHistoryVelocityChart(weeklyBreakdown) {
       scales: {
         y: {
           beginAtZero: true,
-          ticks: { callback: val => val + 'h' },
-          grid: { color: 'rgba(16,185,129,0.1)' }
+          ticks: { color: tickColor, callback: val => val + 'h' },
+          grid: { color: gridColor }
         },
-        x: { grid: { display: false } }
+        x: {
+          grid: { display: false },
+          ticks: { color: tickColor }
+        }
       },
       plugins: {
-        legend: { display: false }
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: isDark ? '#0B1120' : '#FFFFFF',
+          titleColor: isDark ? '#F8FAFC' : '#0F172A',
+          bodyColor: isDark ? '#60A5FA' : '#2563EB',
+          borderColor: isDark ? '#1E293B' : '#CBD5E1',
+          borderWidth: 1
+        }
       }
     }
   });

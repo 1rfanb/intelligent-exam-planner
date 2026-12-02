@@ -19,17 +19,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /* ── Theme Toggle ───────────────────────────────────────── */
 function initThemeToggle() {
-    const saved = localStorage.getItem('examplanner_theme') || 'light';
-    document.documentElement.setAttribute('data-theme', saved);
-    updateThemeBtn(saved);
-
-    document.getElementById('themeToggle')?.addEventListener('click', () => {
-        const current = document.documentElement.getAttribute('data-theme') || 'light';
-        const next = current === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('examplanner_theme', next);
-        updateThemeBtn(next);
-    });
+    const saved = typeof getStoredTheme === 'function'
+        ? getStoredTheme()
+        : (localStorage.getItem('examplanner_theme') || 'dark');
+    if (typeof applyAppTheme === 'function') {
+        applyAppTheme(saved);
+    } else {
+        document.documentElement.setAttribute('data-theme', saved);
+        updateThemeBtn(saved);
+    }
 }
 
 function updateThemeBtn(theme) {
@@ -37,11 +35,11 @@ function updateThemeBtn(theme) {
     const label = document.getElementById('themeLabel');
     if (!icon || !label) return;
     if (theme === 'dark') {
+        icon.className  = 'bi bi-moon-stars-fill';
+        label.textContent = 'Dark';
+    } else {
         icon.className  = 'bi bi-sun-fill';
         label.textContent = 'Light';
-    } else {
-        icon.className  = 'bi bi-moon-fill';
-        label.textContent = 'Dark';
     }
 }
 

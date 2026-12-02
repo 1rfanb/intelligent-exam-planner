@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-theme="light" lang="en">
+<html data-theme="dark" lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="css/design-system.css">
   <script>
-    const t = localStorage.getItem('examplanner_theme') || 'light';
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
     document.documentElement.setAttribute('data-theme', t);
   </script>
   <style>
@@ -121,11 +121,11 @@
   <main style="flex: 1;">
     <section class="hero-section">
       <div>
-        <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.25); padding: 6px 14px; border-radius: var(--radius-pill); font-size: 0.85rem; font-weight: 700; color: var(--primary); margin-bottom: 20px;">
-          <span>🌱</span> Next-Gen AI University Exam Preparation
+        <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(37, 99, 235, 0.16); border: 1px solid rgba(59, 130, 246, 0.35); padding: 6px 14px; border-radius: var(--radius-pill); font-size: 0.85rem; font-weight: 700; color: #60A5FA; margin-bottom: 20px;">
+          <span>⚡</span> Next-Gen AI University Exam Preparation
         </div>
         <h1 style="font-size: 2.75rem; font-weight: 800; color: var(--text-primary); line-height: 1.15; margin: 0 0 20px 0;">
-          Ace your university exams with <span style="background: linear-gradient(135deg, var(--primary), var(--lime)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">smart AI planning</span>
+          Ace your university exams with <span style="background: linear-gradient(135deg, #3B82F6, #60A5FA); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">smart AI planning</span>
         </h1>
         <p style="font-size: 1.05rem; color: var(--text-secondary); line-height: 1.6; margin: 0 0 32px 0;">
           Upload your syllabus PDF for instant topic extraction, conquer previous year questions with verified frequency insights, join collaborative study groups, and receive proactive email reminders before every exam.
@@ -142,7 +142,7 @@
 
       <!-- Mascot Card -->
       <div class="hero-mascot-card">
-        <div style="width: 140px; height: 140px; border-radius: 50%; background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(132,204,22,0.2)); display: flex; align-items: center; justify-content: center; font-size: 5rem; margin-bottom: 20px; box-shadow: var(--shadow-sm);">
+        <div style="width: 140px; height: 140px; border-radius: 50%; background: linear-gradient(135deg, rgba(37, 99, 235, 0.25), rgba(96, 165, 250, 0.18)); border: 1px solid rgba(59, 130, 246, 0.35); display: flex; align-items: center; justify-content: center; font-size: 5rem; margin-bottom: 20px; box-shadow: 0 0 28px rgba(37, 99, 235, 0.3);">
           🧑‍🎓
         </div>
         <h3 style="font-size: 1.35rem; font-weight: 800; color: var(--text-primary); margin: 0 0 8px 0;">
@@ -229,33 +229,6 @@
 
   <script src="js/api.js"></script>
   <script>
-    // Theme toggle
-    const themeBtn = document.getElementById('themeToggle');
-    const themeIcon = document.getElementById('themeIcon');
-    const themeLabel = document.getElementById('themeLabel');
-
-    function updateThemeUI(theme) {
-      if (!themeBtn) return;
-      if (theme === 'dark') {
-        themeIcon.className = 'bi bi-sun-fill';
-        themeLabel.textContent = 'Light';
-      } else {
-        themeIcon.className = 'bi bi-moon-fill';
-        themeLabel.textContent = 'Dark';
-      }
-    }
-    updateThemeUI(document.documentElement.getAttribute('data-theme'));
-
-    if (themeBtn) {
-      themeBtn.addEventListener('click', () => {
-        const cur = document.documentElement.getAttribute('data-theme');
-        const next = cur === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('examplanner_theme', next);
-        updateThemeUI(next);
-      });
-    }
-
     // Dynamic auth state in navbar and hero
     const u = getUser();
     if (u) {

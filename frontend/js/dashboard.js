@@ -1,13 +1,13 @@
 /* ============================================================
    dashboard.js — Intelligent Exam Planner Dashboard
-   Pinterest-Inspired Emerald/Lime Design
+   Electric Blue + Deep Black Dark Theme
    ============================================================ */
 
 'use strict';
 
 /* ─── Constants ─── */
 const QUOTES = [
-  '"Every expert was once a beginner. Keep going! 🌱"',
+  '"Every expert was once a beginner. Keep going! ⚡"',
   '"Success is the sum of small efforts, repeated day in and day out. 💪"',
   '"Don\'t watch the clock; do what it does — keep going. ⏰"',
 ];
@@ -17,6 +17,7 @@ const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov
 
 /* ─── State ─── */
 let _weeklyChartInstance = null;
+let _lastWeeklySummary = null;
 let _subjectsList = [];
 let _currentUserId = null;
 
@@ -27,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Auth guard
   if (!requireAuth()) return;
 
-  // Apply saved theme
+  // Apply saved theme (defaults to dark Blue+Black)
   initTheme();
 
   // Populate hero & topbar with user info
@@ -37,13 +38,31 @@ document.addEventListener('DOMContentLoaded', () => {
   initShell();
 
   // Wire up quick actions
-  document.getElementById('qaLogSession').addEventListener('click', (e) => {
-    e.preventDefault();
-    openSessionModal();
+  const qaLog = document.getElementById('qaLogSession');
+  if (qaLog) {
+    qaLog.addEventListener('click', (e) => {
+      e.preventDefault();
+      openSessionModal();
+    });
+  }
+
+  // Wire up Profile & Settings triggers
+  ['settingsNavLink', 'sidebarUserCard', 'topbarUserChip'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        openProfileSettingsModal();
+      });
+    }
   });
 
-  // Theme toggle button
-  document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+  // Redraw chart cleanly whenever theme changes
+  window.addEventListener('themechange', () => {
+    if (_lastWeeklySummary) {
+      renderWeeklyChart(_lastWeeklySummary);
+    }
+  });
 
   // Load all dashboard data in parallel
   loadDashboard();
@@ -53,34 +72,28 @@ document.addEventListener('DOMContentLoaded', () => {
    THEME
 ══════════════════════════════════════════════════════════ */
 function initTheme() {
-  const saved = localStorage.getItem('examplanner_theme') || 'light';
+  const saved = typeof getStoredTheme === 'function'
+    ? getStoredTheme()
+    : (localStorage.getItem('examplanner_theme') || 'dark');
   applyTheme(saved);
 }
 
 function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('examplanner_theme', theme);
-  const icon  = document.getElementById('themeIcon');
-  const label = document.getElementById('themeLabel');
-  if (theme === 'dark') {
-    if (icon)  { icon.className = 'bi bi-moon-fill'; }
-    if (label) label.textContent = 'Dark';
+  if (typeof applyAppTheme === 'function') {
+    applyAppTheme(theme);
   } else {
-    if (icon)  { icon.className = 'bi bi-sun-fill'; }
-    if (label) label.textContent = 'Light';
-  }
-  // Redraw chart if it exists (colours change)
-  if (_weeklyChartInstance) {
-    _weeklyChartInstance.destroy();
-    _weeklyChartInstance = null;
-    // The raw data is gone so just leave blank; next full reload will re-render.
-    // For a live toggle without page reload, re-render from cached data.
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('examplanner_theme', theme);
   }
 }
 
 function toggleTheme() {
-  const current = document.documentElement.getAttribute('data-theme') || 'light';
-  applyTheme(current === 'dark' ? 'light' : 'dark');
+  if (typeof toggleAppTheme === 'function') {
+    toggleAppTheme();
+  } else {
+    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+  }
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -426,6 +439,7 @@ function computeAvgProgress(progress) {
    WEEKLY CHART
 ══════════════════════════════════════════════════════════ */
 function renderWeeklyChart(summary) {
+  _lastWeeklySummary = summary || {};
   const canvas = document.getElementById('weeklyChart');
   if (!canvas) return;
 
@@ -458,9 +472,9 @@ function renderWeeklyChart(summary) {
     hours = hours.map(h => Math.round(h * 10) / 10);
   }
 
-  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-  const textColor   = isDark ? '#A7F3D0' : '#065F46';
-  const gridColor   = isDark ? 'rgba(52,211,153,0.1)' : 'rgba(16,185,129,0.12)';
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  const textColor   = isDark ? '#94A3B8' : '#475569';
+  const gridColor   = isDark ? 'rgba(59, 130, 246, 0.14)' : 'rgba(37, 99, 235, 0.12)';
 
   _weeklyChartInstance = new Chart(canvas, {
     type: 'bar',
@@ -470,18 +484,18 @@ function renderWeeklyChart(summary) {
         label: 'Hours',
         data: hours,
         backgroundColor: hours.map((_, i) => {
-          // Highlight today
+          // Highlight today in bright light-blue, other days electric blue
           const todayIdx = (new Date().getDay() + 6) % 7; // Mon=0
           return i === todayIdx
-            ? 'rgba(132,204,22,0.85)'
-            : 'rgba(16,185,129,0.65)';
+            ? 'rgba(96, 165, 250, 0.92)'
+            : 'rgba(37, 99, 235, 0.72)';
         }),
         borderColor: hours.map((_, i) => {
           const todayIdx = (new Date().getDay() + 6) % 7;
-          return i === todayIdx ? '#84CC16' : '#059669';
+          return i === todayIdx ? '#60A5FA' : '#3B82F6';
         }),
         borderWidth: 2,
-        borderRadius: 6,
+        borderRadius: 8,
         borderSkipped: false,
       }],
     },
@@ -494,17 +508,17 @@ function renderWeeklyChart(summary) {
           callbacks: {
             label: ctx => ` ${ctx.parsed.y} hrs`,
           },
-          backgroundColor: isDark ? '#122A1D' : '#fff',
-          titleColor: textColor,
-          bodyColor: textColor,
-          borderColor: isDark ? 'rgba(52,211,153,0.3)' : 'rgba(16,185,129,0.3)',
+          backgroundColor: isDark ? '#0B1120' : '#FFFFFF',
+          titleColor: isDark ? '#F8FAFC' : '#0F172A',
+          bodyColor: isDark ? '#60A5FA' : '#2563EB',
+          borderColor: isDark ? '#1E293B' : '#CBD5E1',
           borderWidth: 1,
         },
       },
       scales: {
         x: {
           grid: { display: false },
-          ticks: { color: textColor, font: { size: 11 } },
+          ticks: { color: textColor, font: { size: 11, weight: '600' } },
         },
         y: {
           beginAtZero: true,
@@ -701,4 +715,100 @@ function extractArray(res, keys) {
   }
   if (Array.isArray(d)) return d;
   return null;
+}
+
+/* ══════════════════════════════════════════════════════════
+   PROFILE & SETTINGS MODAL
+══════════════════════════════════════════════════════════ */
+async function openProfileSettingsModal() {
+  const overlay = document.getElementById('profileSettingsModal');
+  if (!overlay) return;
+  overlay.classList.add('active');
+
+  try {
+    const res = await apiGet('/api/profile');
+    if (res.ok && res.data?.user) {
+      const u = res.data.user;
+      const pts = res.data.gamification || {};
+      const nameEl = document.getElementById('profName');
+      const userEl = document.getElementById('profUsername');
+      const goalEl = document.getElementById('profDailyGoal');
+      const visEl = document.getElementById('profLeaderboardVisible');
+      const emailEl = document.getElementById('profEmail');
+      const xpEl = document.getElementById('profXpSummary');
+
+      if (nameEl) nameEl.value = u.name || '';
+      if (userEl) userEl.value = u.username || '';
+      if (emailEl) emailEl.textContent = u.email || '';
+      if (goalEl) goalEl.value = u.daily_study_goal_minutes || 120;
+      if (visEl) visEl.checked = u.leaderboard_visible !== false && u.leaderboard_visible !== 0;
+      if (xpEl) xpEl.textContent = `${pts.total_points || 0} XP • ${pts.current_streak_days || 0}d streak`;
+    }
+  } catch (err) {
+    console.error('Error loading profile:', err);
+  }
+}
+
+function closeProfileSettingsModal() {
+  const overlay = document.getElementById('profileSettingsModal');
+  if (overlay) overlay.classList.remove('active');
+}
+
+async function saveProfileSettings(e) {
+  e.preventDefault();
+  const btn = document.getElementById('saveProfileBtn');
+  const name = document.getElementById('profName')?.value?.trim();
+  const username = document.getElementById('profUsername')?.value?.trim();
+  const dailyGoal = parseInt(document.getElementById('profDailyGoal')?.value || '120', 10);
+  const leaderboardVisible = !!document.getElementById('profLeaderboardVisible')?.checked;
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner spinner-sm"></span> Saving…';
+  }
+
+  const res = await apiPut('/api/profile', {
+    name,
+    username,
+    daily_study_goal_minutes: dailyGoal,
+    leaderboard_visible: leaderboardVisible,
+  });
+
+  if (btn) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-check2"></i> Save Changes';
+  }
+
+  if (res.ok && res.data?.user) {
+    const existing = getUser() || {};
+    saveUser({ ...existing, ...res.data.user });
+    populateUserInfo();
+    showToast('Profile & study settings updated!', 'success');
+    closeProfileSettingsModal();
+  } else {
+    showToast(res.data?.message || 'Failed to update profile.', 'error');
+  }
+}
+
+async function changeAccountPassword(e) {
+  e.preventDefault();
+  const curPwd = document.getElementById('profCurrentPwd')?.value || '';
+  const newPwd = document.getElementById('profNewPwd')?.value || '';
+  if (!curPwd || newPwd.length < 6) {
+    showToast('New password must be at least 6 characters.', 'warning');
+    return;
+  }
+
+  const res = await apiPost('/api/change-password', {
+    current_password: curPwd,
+    new_password: newPwd,
+  });
+
+  if (res.ok) {
+    showToast('Password updated successfully!', 'success');
+    if (document.getElementById('profCurrentPwd')) document.getElementById('profCurrentPwd').value = '';
+    if (document.getElementById('profNewPwd')) document.getElementById('profNewPwd').value = '';
+  } else {
+    showToast(res.data?.message || 'Password update failed.', 'error');
+  }
 }

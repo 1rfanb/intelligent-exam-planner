@@ -14,29 +14,25 @@ document.addEventListener('DOMContentLoaded', async () => {
   currentUserId = getUserId();
   await Promise.all([
     loadPreferences(),
+    loadInAppNotifications(),
     loadLogs()
   ]);
 });
 
 function initTheme() {
-  const saved = localStorage.getItem('examplanner_theme') || 'light';
+  const saved = typeof getStoredTheme === 'function'
+    ? getStoredTheme()
+    : (localStorage.getItem('examplanner_theme') || 'dark');
   applyTheme(saved);
-  const btn = document.getElementById('themeToggle');
-  if (btn) {
-    btn.onclick = () => {
-      const current = document.documentElement.getAttribute('data-theme') || 'light';
-      applyTheme(current === 'dark' ? 'light' : 'dark');
-    };
-  }
 }
 
 function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('examplanner_theme', theme);
-  const icon = document.getElementById('themeIcon');
-  const label = document.getElementById('themeLabel');
-  if (icon) icon.className = theme === 'dark' ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
-  if (label) label.textContent = theme === 'dark' ? 'Dark' : 'Light';
+  if (typeof applyAppTheme === 'function') {
+    applyAppTheme(theme);
+  } else {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('examplanner_theme', theme);
+  }
 }
 
 async function loadPreferences() {
@@ -181,4 +177,77 @@ function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str;
   return div.innerHTML;
+}
+
+async function loadInAppNotifications() {
+  const container = document.getElementById('inAppNotifContainer');
+  const badge = document.getElementById('inAppUnreadBadge');
+  if (!container) return;
+
+  const res = await apiGet(`/api/user-notifications/${currentUserId}?limit=30`);
+  if (!res.ok) {
+    container.innerHTML = `<div style="padding:20px;color:var(--danger);font-size:0.875rem;">Failed to load in-app notifications.</div>`;
+    return;
+  }
+
+  const unread = res.data.unread_count || 0;
+  if (badge) {
+    badge.style.display = unread > 0 ? 'inline-block' : 'none';
+    badge.textContent = `${unread} Unread`;
+  }
+
+  const items = res.data.notifications || [];
+  if (items.length === 0) {
+    container.innerHTML = `
+      <div style="text-align:center;padding:32px;color:var(--text-muted);font-size:0.875rem;">
+        <i class="bi bi-bell-slash" style="font-size:1.8rem;opacity:0.4;"></i>
+        <p style="margin-top:8px;">You're all caught up! No in-app notifications yet.</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = items.map(n => {
+    const isRead = Boolean(n.is_read);
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px 16px;border-bottom:1px solid var(--divider);background:${isRead ? 'transparent' : 'rgba(37,99,235,0.08)'};border-radius:10px;margin-bottom:6px;">
+        <div style="flex:1;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <span style="width:8px;height:8px;border-radius:50%;background:${isRead ? 'var(--text-muted)' : 'var(--primary-light)'};flex-shrink:0;"></span>
+            <strong style="color:var(--text-primary);font-size:0.9rem;">${escapeHtml(n.title || 'Notification')}</strong>
+            <span style="font-size:0.72rem;color:var(--text-muted);">${formatDate(n.created_at)}</span>
+          </div>
+          <p style="margin:0;font-size:0.84rem;color:var(--text-secondary);line-height:1.45;">${escapeHtml(n.message || '')}</p>
+        </div>
+        <div>
+          ${isRead
+            ? `<span style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">Read</span>`
+            : `<button class="btn btn-sm btn-secondary" onclick="markNotificationRead(${n.id})">Mark Read</button>`
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function markNotificationRead(notifId) {
+  const res = await apiPut(`/api/user-notifications/${notifId}/read`, {});
+  if (res.ok) {
+    showToast('Notification marked as read', 'success');
+    await loadInAppNotifications();
+  } else {
+    showToast(res.data?.message || 'Failed to mark read', 'error');
+  }
+}
+
+async function markAllNotificationsRead() {
+  const btn = document.getElementById('markAllReadBtn');
+  if (btn) btn.disabled = true;
+  const res = await apiPut(`/api/user-notifications/${currentUserId}/read-all`, {});
+  if (btn) btn.disabled = false;
+  if (res.ok) {
+    showToast('All notifications marked as read', 'success');
+    await loadInAppNotifications();
+  } else {
+    showToast(res.data?.message || 'Failed to update notifications', 'error');
+  }
 }

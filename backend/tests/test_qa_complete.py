@@ -424,7 +424,7 @@ class TestCompleteQASuite(unittest.TestCase):
         r_empty = self.client.post("/api/assistant/chat", json={"message": "   "}, headers=self._auth())
         self.assertEqual(r_empty.status_code, 400)
 
-        # Force deterministic fallback (simulating external AI API unavailable)
+        # 1. Forced deterministic fallback (simulating external AI API unavailable)
         with patch("services.ai_assistant_service.urllib.request.urlopen", side_effect=OSError("Simulated API timeout")):
             r_chat = self.client.post("/api/assistant/chat", json={
                 "message": "Explain Graph Shortest Paths and give a quick study tip for Data Structures",
@@ -433,6 +433,8 @@ class TestCompleteQASuite(unittest.TestCase):
             self.assertEqual(r_chat.status_code, 200)
             chat_data = r_chat.get_json()["data"]
             self.assertTrue(len(chat_data["reply"]) > 20)
+            self.assertEqual(chat_data.get("source"), "fallback")
+            self.assertTrue(chat_data.get("is_fallback"))
             self.assertIn("learning heuristics", chat_data["reply"].lower())
 
             # Verify no raw secret keys leaked in response payload

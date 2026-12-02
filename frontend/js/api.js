@@ -162,6 +162,46 @@ async function apiDelete(endpoint) {
     return apiRequest(endpoint, 'DELETE');
 }
 
+/** Download authenticated binary/file response using Bearer token */
+async function apiDownload(endpoint, fallbackFilename = 'download') {
+    const url = API_BASE_URL + endpoint;
+    const headers = {};
+    const token = localStorage.getItem('examplanner_token');
+    if (token && token !== 'null' && token !== 'undefined' && token.trim() !== '') {
+        headers['Authorization'] = 'Bearer ' + token;
+    }
+    try {
+        const response = await fetch(url, { headers });
+        if (!response.ok) {
+            let msg = `Download failed (${response.status})`;
+            try {
+                const errJson = await response.json();
+                if (errJson?.message) msg = errJson.message;
+            } catch {}
+            if (typeof showToast === 'function') showToast(msg, 'error');
+            return false;
+        }
+        const blob = await response.blob();
+        let filename = fallbackFilename;
+        const disp = response.headers.get('Content-Disposition') || '';
+        const match = disp.match(/filename="?([^";]+)"?/i);
+        if (match && match[1]) filename = match[1];
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(objUrl);
+        return true;
+    } catch (err) {
+        console.error('Authenticated download failed:', err);
+        if (typeof showToast === 'function') showToast('Download failed due to network error', 'error');
+        return false;
+    }
+}
+
 /**
  * Upload files using multipart/form-data.
  * Injects Bearer token and allows browser to set boundary header automatically.
@@ -413,8 +453,222 @@ function renderDifficultyStars(difficulty) {
     return stars;
 }
 
-function logout() {
+async function logout() {
+    try {
+        await apiRequest('/api/logout', 'POST');
+    } catch (e) {
+        // Continue even if network fails
+    }
     clearUser();
     showToast('Logged out successfully', 'success', 2000);
-    setTimeout(() => { window.location.href = 'login.html'; }, 500);
+    setTimeout(() => { window.location.href = 'login.html'; }, 400);
+}
+
+/* -------------------- Universal Global Search & Notifications -------------------- */
+
+function initGlobalSearch() {
+    // Inject global search modal if not present
+    if (!document.getElementById('globalSearchModal')) {
+        const modalHtml = `
+        <div id="globalSearchModal" class="modal-backdrop" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(5,8,22,0.78); backdrop-filter:blur(8px); align-items:flex-start; justify-content:center; padding-top:10vh;">
+            <div style="background:var(--bg-card, #111827); color:var(--text-primary, #F8FAFC); width:90%; max-width:620px; border-radius:18px; box-shadow:0 24px 48px rgba(0,0,0,0.65), 0 0 28px rgba(59,130,246,0.22); border:1px solid var(--border, #1E293B); overflow:hidden;">
+                <div style="padding:16px 20px; border-bottom:1px solid var(--border, #1E293B); background:var(--bg-secondary, #0B1120); display:flex; align-items:center; gap:12px;">
+                    <i class="bi bi-search" style="font-size:1.25rem; color:var(--primary-light, #60A5FA);"></i>
+                    <input type="text" id="globalSearchInput" placeholder="Search subjects, topics, PYQs, flashcards, notes, groups... (Press Esc to close)" 
+                        style="width:100%; border:none; outline:none; background:transparent; font-size:1.05rem; font-family:inherit; color:var(--text-primary, #F8FAFC);">
+                    <kbd style="padding:2px 8px; font-size:0.75rem; border-radius:6px; background:var(--bg-card, #111827); color:var(--text-secondary, #94A3B8); border:1px solid var(--border, #1E293B);">ESC</kbd>
+                </div>
+                <div id="globalSearchResults" style="max-height:360px; overflow-y:auto; padding:12px 16px;">
+                    <div style="text-align:center; padding:30px; color:var(--text-secondary, #94A3B8); font-size:0.9rem;">
+                        <i class="bi bi-compass" style="font-size:1.8rem; display:block; margin-bottom:8px; opacity:0.7; color:var(--primary-light, #60A5FA);"></i>
+                        Type at least 2 characters to search across your curriculum and study resources.
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+        const modal = document.getElementById('globalSearchModal');
+        const input = document.getElementById('globalSearchInput');
+        const results = document.getElementById('globalSearchResults');
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.style.display = 'none';
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                modal.style.display = 'flex';
+                input.focus();
+            } else if (e.key === 'Escape' && modal.style.display === 'flex') {
+                modal.style.display = 'none';
+            }
+        });
+
+        let searchDebounce = null;
+        input.addEventListener('input', () => {
+            clearTimeout(searchDebounce);
+            const q = input.value.trim();
+            if (q.length < 2) {
+                results.innerHTML = `<div style="text-align:center; padding:30px; color:var(--text-secondary, #94A3B8); font-size:0.9rem;">Type at least 2 characters to search.</div>`;
+                return;
+            }
+            searchDebounce = setTimeout(async () => {
+                results.innerHTML = `<div style="text-align:center; padding:20px; color:var(--primary-light, #60A5FA);"><i class="bi bi-arrow-repeat spin"></i> Searching...</div>`;
+                try {
+                    const res = await apiRequest(`/api/search?q=${encodeURIComponent(q)}`);
+                    if (res.ok && res.data && res.data.data && res.data.data.results) {
+                        const items = res.data.data.results;
+                        if (items.length === 0) {
+                            results.innerHTML = `<div style="text-align:center; padding:30px; color:var(--text-secondary, #94A3B8);">No results found for "${escapeHtml(q)}".</div>`;
+                            return;
+                        }
+                        results.innerHTML = items.map(item => `
+                            <a href="${item.link}" style="display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-radius:10px; margin-bottom:6px; text-decoration:none; color:var(--text-primary, #F8FAFC); background:var(--bg-secondary, #0B1120); border:1px solid var(--border, #1E293B); transition:all 0.15s;" onmouseover="this.style.borderColor='#3B82F6';this.style.background='rgba(37,99,235,0.16)'" onmouseout="this.style.borderColor='var(--border, #1E293B)';this.style.background='var(--bg-secondary, #0B1120)'">
+                                <div>
+                                    <div style="font-weight:600; font-size:0.95rem;">${escapeHtml(item.title)}</div>
+                                    <div style="font-size:0.8rem; color:var(--text-secondary, #94A3B8);">${escapeHtml(item.subtitle || '')}</div>
+                                </div>
+                                <span style="font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:6px; background:rgba(37,99,235,0.2); color:#60A5FA; border:1px solid rgba(59,130,246,0.3);">${escapeHtml(item.category)}</span>
+                            </a>
+                        `).join('');
+                    }
+                } catch {
+                    results.innerHTML = `<div style="text-align:center; padding:20px; color:#F87171;">Search failed.</div>`;
+                }
+            }, 250);
+        });
+    }
+}
+
+function openGlobalSearchModal() {
+    const modal = document.getElementById('globalSearchModal');
+    const input = document.getElementById('globalSearchInput');
+    if (modal && input) {
+        modal.style.display = 'flex';
+        input.focus();
+    }
+}
+
+async function loadNotificationCount() {
+    const uid = getUserId();
+    if (!uid) return;
+    try {
+        const res = await apiRequest(`/api/user-notifications/${uid}?unread_only=true`);
+        if (res.ok && res.data) {
+            const count = res.data.unread_count || 0;
+            const badge = document.getElementById('notificationCountBadge');
+            if (badge) {
+                if (count > 0) {
+                    badge.innerText = count > 9 ? '9+' : count;
+                    badge.style.display = 'inline-flex';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+        }
+    } catch {}
+}
+
+/* -------------------- Universal Theme Controller -------------------- */
+function getStoredTheme() {
+    if (!localStorage.getItem('examplanner_theme_v2')) {
+        localStorage.setItem('examplanner_theme_v2', 'dark');
+        localStorage.setItem('examplanner_theme', 'dark');
+        return 'dark';
+    }
+    return localStorage.getItem('examplanner_theme') || 'dark';
+}
+
+function applyAppTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('examplanner_theme', theme);
+    localStorage.setItem('examplanner_theme_v2', theme);
+
+    // Update icons and labels on any page
+    const icons = document.querySelectorAll('#themeIcon, .theme-icon');
+    const labels = document.querySelectorAll('#themeLabel, .theme-label');
+
+    icons.forEach(icon => {
+        if (theme === 'dark') {
+            icon.className = 'bi bi-moon-stars-fill';
+        } else {
+            icon.className = 'bi bi-sun-fill';
+        }
+    });
+
+    labels.forEach(label => {
+        label.textContent = theme === 'dark' ? 'Dark' : 'Light';
+    });
+
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
+    }
+}
+
+function toggleAppTheme() {
+    const cur = document.documentElement.getAttribute('data-theme') || getStoredTheme();
+    const next = cur === 'dark' ? 'light' : 'dark';
+    applyAppTheme(next);
+}
+
+// Immediate execution so page doesn't flash
+if (typeof document !== 'undefined') {
+    const initialTheme = getStoredTheme();
+    document.documentElement.setAttribute('data-theme', initialTheme);
+}
+
+/* -------------------- Centralized API Client Export -------------------- */
+const API = {
+    get: async (endpoint) => {
+        const res = await apiGet(endpoint);
+        if (!res.ok) throw new Error(res.data?.message || res.data?.error || `HTTP ${res.status}`);
+        return res.data;
+    },
+    post: async (endpoint, body) => {
+        const res = await apiPost(endpoint, body);
+        if (!res.ok) throw new Error(res.data?.message || res.data?.error || `HTTP ${res.status}`);
+        return res.data;
+    },
+    put: async (endpoint, body) => {
+        const res = await apiPut(endpoint, body);
+        if (!res.ok) throw new Error(res.data?.message || res.data?.error || `HTTP ${res.status}`);
+        return res.data;
+    },
+    delete: async (endpoint) => {
+        const res = await apiDelete(endpoint);
+        if (!res.ok) throw new Error(res.data?.message || res.data?.error || `HTTP ${res.status}`);
+        return res.data;
+    },
+    upload: apiUpload,
+    getCurrentUser: getUser,
+    isAuthenticated: () => !!getUser(),
+    getToken: () => localStorage.getItem('examplanner_token'),
+    logout: logout,
+    toggleTheme: toggleAppTheme,
+    applyTheme: applyAppTheme,
+    getTheme: getStoredTheme
+};
+window.API = API;
+
+// Auto-initialize on DOM ready
+if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', () => {
+        applyAppTheme(getStoredTheme());
+
+        // Auto-wire all theme toggles on any page
+        document.querySelectorAll('#themeToggle, .theme-toggle').forEach(btn => {
+            if (!btn.dataset.themeBound) {
+                btn.dataset.themeBound = 'true';
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    toggleAppTheme();
+                });
+            }
+        });
+
+        initGlobalSearch();
+        loadNotificationCount();
+    });
 }

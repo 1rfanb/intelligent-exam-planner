@@ -18,24 +18,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 function initTheme() {
-  const saved = localStorage.getItem('examplanner_theme') || 'light';
+  const saved = typeof getStoredTheme === 'function'
+    ? getStoredTheme()
+    : (localStorage.getItem('examplanner_theme') || 'dark');
   applyTheme(saved);
-  const btn = document.getElementById('themeToggle');
-  if (btn) {
-    btn.onclick = () => {
-      const current = document.documentElement.getAttribute('data-theme') || 'light';
-      applyTheme(current === 'dark' ? 'light' : 'dark');
-    };
-  }
 }
 
 function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('examplanner_theme', theme);
-  const icon = document.getElementById('themeIcon');
-  const label = document.getElementById('themeLabel');
-  if (icon) icon.className = theme === 'dark' ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
-  if (label) label.textContent = theme === 'dark' ? 'Dark' : 'Light';
+  if (typeof applyAppTheme === 'function') {
+    applyAppTheme(theme);
+  } else {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('examplanner_theme', theme);
+  }
 }
 
 async function loadAllPriorities(userId) {
