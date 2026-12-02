@@ -1,15 +1,16 @@
 """Topics routes for Intelligent Exam Planner."""
 import logging
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, g
 
 from database.connection import get_cursor
-from middleware.auth import verify_request_authorization, extract_bearer_token, verify_auth_token
+from middleware.auth import verify_request_authorization, extract_bearer_token, verify_auth_token, require_auth
 
 logger = logging.getLogger(__name__)
 topics_bp = Blueprint("topics_bp", __name__)
 
 
 @topics_bp.route("/api/topics", methods=["POST"])
+@require_auth
 def add_topic():
     """Add a new topic to a subject with duplicate topic prevention."""
     data = request.get_json(silent=True) or {}
@@ -17,17 +18,16 @@ def add_topic():
     subject_id = data.get("subject_id")
     topic_name = data.get("topic_name")
     difficulty = data.get("difficulty", 3)
-    user_id = data.get("user_id")
+    user_id = data.get("user_id") if data.get("user_id") is not None else g.current_user["user_id"]
+
+    auth_ok, auth_err, auth_code = verify_request_authorization(user_id)
+    if not auth_ok:
+        return jsonify({"message": auth_err}), auth_code
 
     if not subject_id or not topic_name:
         return jsonify({
             "message": "Subject ID and topic name are required"
         }), 400
-
-    if user_id:
-        auth_ok, auth_err, auth_code = verify_request_authorization(user_id)
-        if not auth_ok:
-            return jsonify({"message": auth_err}), auth_code
 
     try:
         subject_id = int(subject_id)
@@ -88,10 +88,18 @@ def add_topic():
 
 
 @topics_bp.route("/api/topics/<int:subject_id>", methods=["GET"])
+@require_auth
 def get_topics(subject_id):
-    """Retrieve all topics for a subject."""
+    """Retrieve all topics for a subject owned by the authenticated user."""
     try:
         with get_cursor(dictionary=True) as (cursor, connection):
+            cursor.execute("SELECT id, user_id FROM subjects WHERE id = %s", (subject_id,))
+            subj = cursor.fetchone()
+            if not subj:
+                return jsonify({"message": "Subject not found"}), 404
+            if subj["user_id"] != g.current_user["user_id"] and g.current_user.get("role") != "admin":
+                return jsonify({"message": "Access denied: Subject does not belong to this user"}), 403
+
             query = """
                 SELECT id, subject_id, topic_name, difficulty, status, unit_id, confidence_level, created_at
                 FROM topics
@@ -118,6 +126,7 @@ def get_topics(subject_id):
 
 
 @topics_bp.route("/api/topics/<int:topic_id>", methods=["PUT"])
+@require_auth
 def update_topic(topic_id):
     """Update topic name, difficulty, confidence, or unit assignment."""
     data = request.get_json(silent=True) or {}
@@ -206,6 +215,7 @@ def update_topic(topic_id):
 
 
 @topics_bp.route("/api/topics/<int:topic_id>", methods=["DELETE"])
+@require_auth
 def delete_topic(topic_id):
     """Delete a topic from a subject."""
     user_id_val = request.args.get("user_id")
@@ -272,6 +282,7 @@ def _resolve_topic_user_id(data=None):
 
 
 @topics_bp.route("/api/topics/<int:topic_id>/status", methods=["PUT"])
+@require_auth
 def update_topic_status(topic_id):
     """Update topic completion status and optional confidence level."""
     data = request.get_json(silent=True)
@@ -363,6 +374,7 @@ def update_topic_status(topic_id):
 
 
 @topics_bp.route("/api/topics/<int:topic_id>/unit", methods=["PUT"])
+@require_auth
 def assign_topic_to_unit(topic_id):
     """Assign or unassign a topic to/from a unit."""
     data = request.get_json(silent=True)
@@ -434,6 +446,7 @@ def assign_topic_to_unit(topic_id):
 
 
 @topics_bp.route("/api/topics/<int:topic_id>/confidence", methods=["PUT"])
+@require_auth
 def update_topic_confidence(topic_id):
     """Update confidence level for a specific topic."""
     try:

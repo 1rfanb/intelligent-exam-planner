@@ -4,13 +4,14 @@ from datetime import date
 from flask import Blueprint, request, jsonify
 
 from database.connection import get_cursor
-from middleware.auth import verify_request_authorization
+from middleware.auth import verify_request_authorization, require_auth
 
 logger = logging.getLogger(__name__)
 exams_bp = Blueprint("exams_bp", __name__)
 
 
 @exams_bp.route("/api/exams", methods=["POST"])
+@require_auth
 def add_exam():
     """Add a new upcoming exam for a user and subject."""
     data = request.get_json(silent=True)

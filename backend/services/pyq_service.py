@@ -456,7 +456,10 @@ def _call_gemini_answer(prompt: str) -> Optional[str]:
     import urllib.request
     import urllib.error
 
-    models_to_try = ["gemini-1.5-flash", "gemini-2.0-flash", "gemini-1.5-pro"]
+    models_to_try = []
+    for m in (Config.GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-pro"):
+        if m and m not in models_to_try:
+            models_to_try.append(m)
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.2, "maxOutputTokens": 600}

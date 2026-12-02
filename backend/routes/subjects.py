@@ -1,10 +1,10 @@
 """Subjects routes for Intelligent Exam Planner."""
 import os
 import logging
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, g
 
 from database.connection import get_cursor
-from middleware.auth import verify_request_authorization, extract_bearer_token, verify_auth_token
+from middleware.auth import verify_request_authorization, extract_bearer_token, verify_auth_token, require_auth
 from utils.file_security import resolve_safe_filepath, ensure_upload_directories
 
 logger = logging.getLogger(__name__)
@@ -12,11 +12,12 @@ subjects_bp = Blueprint("subjects_bp", __name__)
 
 
 @subjects_bp.route("/api/subjects", methods=["POST"])
+@require_auth
 def add_subject():
     """Add a new subject for a user with duplicate name prevention."""
     data = request.get_json(silent=True) or {}
 
-    user_id = data.get("user_id")
+    user_id = data.get("user_id") if data.get("user_id") is not None else g.current_user["user_id"]
     name = data.get("name")
     diff_raw = data.get("difficulty", 3)
     if isinstance(diff_raw, str):
@@ -90,6 +91,7 @@ def add_subject():
 
 
 @subjects_bp.route("/api/subjects", methods=["GET"])
+@require_auth
 def get_subjects_query():
     """Retrieve all subjects for a user via query parameter (?user_id=) or Bearer token."""
     user_id = request.args.get("user_id")
@@ -145,10 +147,11 @@ def get_subjects(user_id):
 
 
 @subjects_bp.route("/api/subjects/<int:subject_id>", methods=["PUT"])
+@require_auth
 def update_subject(subject_id):
     """Update subject name or difficulty level."""
     data = request.get_json(silent=True) or {}
-    user_id = data.get("user_id")
+    user_id = data.get("user_id") if data.get("user_id") is not None else g.current_user["user_id"]
 
     if not user_id:
         return jsonify({"message": "user_id is required"}), 400
@@ -214,6 +217,7 @@ def update_subject(subject_id):
 
 
 @subjects_bp.route("/api/subjects/<int:subject_id>", methods=["DELETE"])
+@require_auth
 def delete_subject(subject_id):
     """
     Delete a subject.
@@ -230,7 +234,7 @@ def delete_subject(subject_id):
             force_val = bool(body.get("force"))
 
     if not user_id_val:
-        return jsonify({"message": "user_id is required"}), 400
+        user_id_val = g.current_user["user_id"]
 
     try:
         user_id = int(user_id_val)
@@ -297,6 +301,7 @@ def delete_subject(subject_id):
 
 
 @subjects_bp.route("/api/subjects/<int:subject_id>/semester", methods=["PUT"])
+@require_auth
 def assign_subject_to_semester(subject_id):
     """Assign or remove a subject to/from a semester."""
     data = request.get_json(silent=True) or {}

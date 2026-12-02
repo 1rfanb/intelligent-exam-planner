@@ -1,14 +1,58 @@
 """Hierarchy routes (Modules and Units) for Intelligent Exam Planner."""
 import logging
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, g
 
 from database.connection import get_cursor
+from middleware.auth import require_auth
 
 logger = logging.getLogger(__name__)
 hierarchy_bp = Blueprint("hierarchy_bp", __name__)
 
 
+def _authorize_subject(cursor, subject_id):
+    cursor.execute("SELECT id, user_id FROM subjects WHERE id = %s", (subject_id,))
+    row = cursor.fetchone()
+    if row is None:
+        return jsonify({"message": "Subject not found"}), 404
+    if row["user_id"] != g.current_user["user_id"] and g.current_user.get("role") != "admin":
+        return jsonify({"message": "Access denied: Subject does not belong to this user"}), 403
+    return None
+
+
+def _authorize_module(cursor, module_id):
+    cursor.execute(
+        "SELECT m.id, s.user_id FROM modules m JOIN subjects s ON m.subject_id = s.id WHERE m.id = %s",
+        (module_id,)
+    )
+    row = cursor.fetchone()
+    if row is None:
+        return jsonify({"message": "Module not found"}), 404
+    if row["user_id"] != g.current_user["user_id"] and g.current_user.get("role") != "admin":
+        return jsonify({"message": "Access denied: Module does not belong to this user"}), 403
+    return None
+
+
+def _authorize_unit(cursor, unit_id):
+    cursor.execute(
+        """
+        SELECT u.id, s.user_id
+        FROM units u
+        JOIN modules m ON u.module_id = m.id
+        JOIN subjects s ON m.subject_id = s.id
+        WHERE u.id = %s
+        """,
+        (unit_id,)
+    )
+    row = cursor.fetchone()
+    if row is None:
+        return jsonify({"message": "Unit not found"}), 404
+    if row["user_id"] != g.current_user["user_id"] and g.current_user.get("role") != "admin":
+        return jsonify({"message": "Access denied: Unit does not belong to this user"}), 403
+    return None
+
+
 @hierarchy_bp.route("/api/modules", methods=["POST"])
+@require_auth
 def create_module():
     """Create a new module under a subject."""
     data = request.get_json(silent=True)
@@ -34,15 +78,9 @@ def create_module():
             }), 400
 
         with get_cursor(dictionary=True) as (cursor, connection):
-            cursor.execute(
-                "SELECT id FROM subjects WHERE id = %s",
-                (subject_id,)
-            )
-
-            if cursor.fetchone() is None:
-                return jsonify({
-                    "message": "Subject not found"
-                }), 404
+            err = _authorize_subject(cursor, subject_id)
+            if err:
+                return err
 
             cursor.execute(
                 """
@@ -71,10 +109,14 @@ def create_module():
 
 
 @hierarchy_bp.route("/api/modules/<int:subject_id>", methods=["GET"])
+@require_auth
 def get_modules(subject_id):
     """Retrieve all modules for a given subject."""
     try:
         with get_cursor(dictionary=True) as (cursor, connection):
+            err = _authorize_subject(cursor, subject_id)
+            if err:
+                return err
             cursor.execute(
                 """
                 SELECT
@@ -109,6 +151,7 @@ def get_modules(subject_id):
 
 
 @hierarchy_bp.route("/api/units", methods=["POST"])
+@require_auth
 def create_unit():
     """Create a new unit under a module."""
     data = request.get_json(silent=True)
@@ -136,15 +179,9 @@ def create_unit():
             }), 400
 
         with get_cursor(dictionary=True) as (cursor, connection):
-            cursor.execute(
-                "SELECT id FROM modules WHERE id = %s",
-                (module_id,)
-            )
-
-            if cursor.fetchone() is None:
-                return jsonify({
-                    "message": "Module not found"
-                }), 404
+            err = _authorize_module(cursor, module_id)
+            if err:
+                return err
 
             cursor.execute(
                 """
@@ -173,10 +210,14 @@ def create_unit():
 
 
 @hierarchy_bp.route("/api/units/<int:module_id>", methods=["GET"])
+@require_auth
 def get_units(module_id):
     """Retrieve all units for a given module."""
     try:
         with get_cursor(dictionary=True) as (cursor, connection):
+            err = _authorize_module(cursor, module_id)
+            if err:
+                return err
             cursor.execute(
                 """
                 SELECT
@@ -211,10 +252,14 @@ def get_units(module_id):
 
 
 @hierarchy_bp.route("/api/units/<int:unit_id>/topics", methods=["GET"])
+@require_auth
 def get_topics_by_unit(unit_id):
     """Retrieve all topics assigned to a specific unit."""
     try:
         with get_cursor(dictionary=True) as (cursor, connection):
+            err = _authorize_unit(cursor, unit_id)
+            if err:
+                return err
             cursor.execute(
                 """
                 SELECT
@@ -254,6 +299,7 @@ def get_topics_by_unit(unit_id):
 
 
 @hierarchy_bp.route("/api/hierarchy/overview/<int:subject_id>", methods=["GET"])
+@require_auth
 def get_hierarchy_overview(subject_id):
     """
     Retrieve full hierarchical curriculum tree for a subject:
@@ -261,6 +307,9 @@ def get_hierarchy_overview(subject_id):
     """
     try:
         with get_cursor(dictionary=True) as (cursor, connection):
+            err = _authorize_subject(cursor, subject_id)
+            if err:
+                return err
             # 1. Fetch modules
             cursor.execute(
                 """

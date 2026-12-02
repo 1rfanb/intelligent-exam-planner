@@ -1479,3 +1479,267 @@ def get_study_session_summary_service(user_id):
         "missed_sessions": int(summary.get("missed_sessions", 0)),
         "study_streak_days": streak
     }, 200
+
+
+def generate_smart_multi_day_schedule(user_id, days=7, daily_study_hours=3):
+    """
+    Generate an intelligent, non-overlapping multi-day study schedule.
+    Considers:
+      - Upcoming exam dates and days remaining
+      - Subject & topic difficulty
+      - Confidence levels & topic mastery
+      - Overlap prevention (assigned 50-minute blocks with 10-minute breaks)
+      - Clear explainable recommendation reasons for every topic
+    """
+    days = max(1, min(14, int(days)))
+    daily_hours = max(1, min(12, int(daily_study_hours)))
+    daily_minutes = daily_hours * 60
+    sessions_per_day = daily_minutes // 60  # 50 min study + 10 min break
+
+    today = date.today()
+
+    with get_cursor(dictionary=True) as (cursor, _):
+        # 1. Fetch exams
+        cursor.execute("""
+            SELECT subject_id, MIN(exam_date) AS next_exam
+            FROM exams
+            WHERE user_id = %s AND exam_date >= %s
+            GROUP BY subject_id
+        """, (user_id, today))
+        exam_map = {r["subject_id"]: r["next_exam"] for r in cursor.fetchall()}
+
+        # 2. Fetch all topics with mastery and subject info
+        cursor.execute("""
+            SELECT 
+                t.id AS topic_id,
+                t.topic_name,
+                t.difficulty AS topic_difficulty,
+                t.status AS topic_status,
+                COALESCE(t.confidence_level, 2) AS confidence_level,
+                s.id AS subject_id,
+                s.name AS subject_name,
+                s.difficulty AS subject_difficulty,
+                COALESCE(tm.understanding_score, t.confidence_level, 2) AS understanding_score,
+                COALESCE(tm.mastery_status, 'not_started') AS mastery_status,
+                COALESCE(tm.revision_count, 0) AS revision_count
+            FROM subjects s
+            JOIN topics t ON t.subject_id = s.id
+            LEFT JOIN topic_mastery tm ON tm.topic_id = t.id AND tm.user_id = %s
+            WHERE s.user_id = %s
+        """, (user_id, user_id))
+        all_topics = cursor.fetchall()
+
+    if not all_topics:
+        return {
+            "user_id": user_id,
+            "days_planned": days,
+            "daily_study_hours": daily_hours,
+            "schedule": [],
+            "message": "No topics found. Please add subjects and topics first."
+        }, 200
+
+    # Score each topic for intelligent priority ranking
+    scored_topics = []
+    for t in all_topics:
+        subject_id = t["subject_id"]
+        next_exam = exam_map.get(subject_id)
+
+        urgency_score = 1
+        exam_reason = "No upcoming exam recorded"
+        if next_exam:
+            days_to_exam = (next_exam - today).days
+            if days_to_exam <= 2:
+                urgency_score = 10
+                exam_reason = f"CRITICAL: Exam in {days_to_exam} days"
+            elif days_to_exam <= 5:
+                urgency_score = 7
+                exam_reason = f"High: Exam in {days_to_exam} days"
+            elif days_to_exam <= 14:
+                urgency_score = 4
+                exam_reason = f"Upcoming: Exam in {days_to_exam} days"
+            else:
+                urgency_score = 2
+                exam_reason = f"Exam scheduled in {days_to_exam} days"
+
+        # Weakness factor (lower confidence = higher priority)
+        confidence = t["understanding_score"]
+        weakness_factor = (6 - confidence) * 2
+
+        # Status factor
+        status_factor = 3 if t["topic_status"] != "completed" else 1
+
+        total_weight = (urgency_score * 3) + weakness_factor + (t["topic_difficulty"] * 2) + status_factor
+
+        reason = f"{exam_reason} | Difficulty: {t['topic_difficulty']}/5 | Student Confidence: {confidence}/5"
+        if t["revision_count"] == 0 and t["topic_status"] == "completed":
+            reason += " | Initial revision due"
+
+        scored_topics.append({
+            **t,
+            "weight": total_weight,
+            "recommendation_reason": reason,
+            "exam_date": str(next_exam) if next_exam else None
+        })
+
+    # Sort descending by priority weight
+    scored_topics.sort(key=lambda x: x["weight"], reverse=True)
+
+    # Distribute topics across days
+    schedule = []
+    topic_idx = 0
+    total_available_topics = len(scored_topics)
+
+    start_hours = [9, 10, 11, 14, 15, 16, 17, 19, 20, 21]
+
+    for day_offset in range(days):
+        current_date = today + timedelta(days=day_offset)
+        day_sessions = []
+
+        for slot in range(sessions_per_day):
+            target_topic = scored_topics[topic_idx % total_available_topics]
+            topic_idx += 1
+
+            hour = start_hours[slot % len(start_hours)]
+            time_start = f"{hour:02d}:00"
+            time_end = f"{hour:02d}:50"
+
+            day_sessions.append({
+                "session_number": slot + 1,
+                "time_start": time_start,
+                "time_end": time_end,
+                "duration_minutes": 50,
+                "break_minutes": 10,
+                "subject_id": target_topic["subject_id"],
+                "subject_name": target_topic["subject_name"],
+                "topic_id": target_topic["topic_id"],
+                "topic_name": target_topic["topic_name"],
+                "topic_difficulty": target_topic["topic_difficulty"],
+                "confidence_level": target_topic["confidence_level"],
+                "recommendation_reason": target_topic["recommendation_reason"],
+                "exam_date": target_topic["exam_date"],
+                "status": "planned"
+            })
+
+        schedule.append({
+            "date": str(current_date),
+            "day_name": current_date.strftime("%A"),
+            "total_planned_minutes": len(day_sessions) * 50,
+            "total_sessions": len(day_sessions),
+            "sessions": day_sessions
+        })
+
+    return {
+        "user_id": user_id,
+        "days_planned": days,
+        "daily_study_hours": daily_hours,
+        "total_sessions": days * sessions_per_day,
+        "schedule": schedule
+    }, 200
+
+
+def reschedule_missed_sessions(user_id):
+    """
+    Find unfinished or missed study sessions from past days and reschedule them to today.
+    """
+    today = date.today()
+    with get_cursor(dictionary=True) as (cursor, conn):
+        cursor.execute("""
+            SELECT id, subject_id, topic_id, planned_minutes, session_date
+            FROM study_sessions
+            WHERE user_id = %s AND session_date < %s AND status IN ('planned', 'missed')
+            ORDER BY session_date ASC
+            LIMIT 5
+        """, (user_id, today))
+        missed = cursor.fetchall()
+
+        rescheduled_count = 0
+        for item in missed:
+            cursor.execute("""
+                UPDATE study_sessions 
+                SET session_date = %s, status = 'planned', notes = CONCAT(COALESCE(notes, ''), ' [Rescheduled from ', session_date, ']')
+                WHERE id = %s
+            """, (today, item["id"]))
+            rescheduled_count += 1
+
+        conn.commit()
+
+    return {
+        "success": True,
+        "rescheduled_count": rescheduled_count,
+        "message": f"Successfully rescheduled {rescheduled_count} missed study sessions to today."
+    }, 200
+
+
+def log_revision_recall_feedback(user_id, topic_id, recall_rating):
+    """
+    Log student recall rating ('remembered', 'partially_remembered', 'forgotten').
+    Updates topic mastery and calculates next spaced repetition revision date.
+    """
+    rating = str(recall_rating).strip().lower()
+    if rating not in ("remembered", "partially_remembered", "forgotten"):
+        return {"message": "Invalid recall rating. Choose remembered, partially_remembered, or forgotten."}, 400
+
+    today = date.today()
+    if rating == "forgotten":
+        interval_days = 1
+        score_adj = -1
+    elif rating == "partially_remembered":
+        interval_days = 3
+        score_adj = 0
+    else:  # remembered
+        interval_days = 7
+        score_adj = 1
+
+    next_revision_date = today + timedelta(days=interval_days)
+
+    with get_cursor(dictionary=True) as (cursor, conn):
+        # Fetch current topic info
+        cursor.execute("SELECT id, subject_id FROM topics WHERE id = %s", (topic_id,))
+        topic = cursor.fetchone()
+        if not topic:
+            return {"message": "Topic not found"}, 404
+
+        # Update topic_mastery
+        cursor.execute("SELECT * FROM topic_mastery WHERE user_id = %s AND topic_id = %s", (user_id, topic_id))
+        existing = cursor.fetchone()
+
+        if existing:
+            current_score = existing["understanding_score"] or 2
+            new_score = max(1, min(5, current_score + score_adj))
+            new_rev_count = (existing["revision_count"] or 0) + 1
+            new_status = "mastered" if (rating == "remembered" and new_rev_count >= 2) else "revising"
+
+            cursor.execute("""
+                UPDATE topic_mastery 
+                SET understanding_score = %s, revision_count = %s, mastery_status = %s
+                WHERE id = %s
+            """, (new_score, new_rev_count, new_status, existing["id"]))
+        else:
+            new_score = max(1, min(5, 3 + score_adj))
+            cursor.execute("""
+                INSERT INTO topic_mastery (user_id, topic_id, understanding_score, revision_count, mastery_status)
+                VALUES (%s, %s, %s, 1, 'revising')
+            """, (user_id, topic_id, new_score))
+
+        # Award gamification points for active recall
+        cursor.execute("""
+            UPDATE user_points SET total_points = total_points + 15, weekly_points = weekly_points + 15
+            WHERE user_id = %s
+        """, (user_id,))
+
+        cursor.execute("""
+            INSERT INTO user_points_log (user_id, points, action_type, reference_id)
+            VALUES (%s, 15, 'revision_recall', %s)
+        """, (user_id, topic_id))
+
+        conn.commit()
+
+    return {
+        "success": True,
+        "topic_id": topic_id,
+        "recall_rating": rating,
+        "next_revision_date": str(next_revision_date),
+        "interval_days": interval_days,
+        "message": f"Recall logged! Next revision scheduled in {interval_days} day(s)."
+    }, 200
+

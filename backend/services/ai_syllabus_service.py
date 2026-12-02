@@ -294,7 +294,10 @@ def _call_gemini_api(prompt: str, json_mode: bool = True) -> Optional[str]:
     import urllib.request
     import urllib.error
 
-    models_to_try = ["gemini-1.5-flash", "gemini-2.0-flash", "gemini-1.5-pro"]
+    models_to_try = []
+    for m in (Config.GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-pro"):
+        if m and m not in models_to_try:
+            models_to_try.append(m)
     generation_config = {
         "temperature": 0.1,
         "maxOutputTokens": 2500,

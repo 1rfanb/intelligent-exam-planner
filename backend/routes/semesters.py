@@ -1,8 +1,9 @@
 """Semester routes for Intelligent Exam Planner."""
 import logging
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, g
 
 from database.connection import get_cursor
+from middleware.auth import require_auth
 from services.semester_service import (
     get_semester_overview_service,
     create_automatic_semester_study_plan_service,
@@ -13,6 +14,7 @@ semesters_bp = Blueprint("semesters_bp", __name__)
 
 
 @semesters_bp.route("/api/semesters", methods=["POST"])
+@require_auth
 def create_semester():
     """Create a new academic semester for a user."""
     data = request.get_json(silent=True)
@@ -20,11 +22,11 @@ def create_semester():
     if not data:
         return jsonify({"message": "JSON body is required"}), 400
 
-    user_id = data.get("user_id")
+    user_id = data.get("user_id") if data.get("user_id") is not None else g.current_user["user_id"]
     semester_number = data.get("semester_number")
     academic_year = data.get("academic_year")
 
-    if user_id is None or semester_number is None:
+    if semester_number is None:
         return jsonify({
             "message": "user_id and semester_number are required"
         }), 400
@@ -32,7 +34,13 @@ def create_semester():
     try:
         semester_number = int(semester_number)
         user_id = int(user_id)
+    except (ValueError, TypeError):
+        return jsonify({"message": "user_id and semester_number must be valid integers"}), 400
 
+    if user_id != g.current_user["user_id"] and g.current_user.get("role") != "admin":
+        return jsonify({"message": "Access denied: Cannot create semester for another user"}), 403
+
+    try:
         if semester_number < 1 or semester_number > 8:
             return jsonify({
                 "message": "semester_number must be between 1 and 8"
@@ -90,8 +98,11 @@ def create_semester():
 
 
 @semesters_bp.route("/api/semesters/<int:user_id>", methods=["GET"])
+@require_auth
 def get_semesters(user_id):
     """Retrieve all semesters belonging to a user."""
+    if user_id != g.current_user["user_id"] and g.current_user.get("role") != "admin":
+        return jsonify({"message": "Access denied"}), 403
     try:
         with get_cursor(dictionary=True) as (cursor, connection):
             cursor.execute(
@@ -130,8 +141,11 @@ def get_semesters(user_id):
     "/api/semester-overview/<int:user_id>/<int:semester_id>",
     methods=["GET"]
 )
+@require_auth
 def get_semester_overview(user_id, semester_id):
     """Retrieve comprehensive semester overview with progress and exams."""
+    if user_id != g.current_user["user_id"] and g.current_user.get("role") != "admin":
+        return jsonify({"message": "Access denied"}), 403
     try:
         result, status_code = get_semester_overview_service(user_id, semester_id)
         return jsonify(result), status_code
@@ -143,10 +157,18 @@ def get_semester_overview(user_id, semester_id):
 
 
 @semesters_bp.route("/api/semester-study-plan/auto", methods=["POST"])
+@require_auth
 def create_automatic_semester_study_plan():
     """Generate an automated weighted study plan across all semester subjects."""
     try:
         data = request.get_json(silent=True)
+        if isinstance(data, dict) and data.get("user_id") is not None:
+            try:
+                req_uid = int(data["user_id"])
+            except (ValueError, TypeError):
+                req_uid = None
+            if req_uid is not None and req_uid != g.current_user["user_id"] and g.current_user.get("role") != "admin":
+                return jsonify({"message": "Access denied"}), 403
         result, status_code = create_automatic_semester_study_plan_service(data)
         return jsonify(result), status_code
     except Exception:

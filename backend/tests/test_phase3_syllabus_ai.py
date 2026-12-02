@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from app import create_app
 from config import Config
 from database.connection import get_cursor
+from middleware.auth import generate_auth_token
 from utils.file_security import validate_document_upload, validate_pdf_upload
 from services.syllabus_extractor import extract_document_text, extract_text_from_docx
 from services.ai_syllabus_service import (
@@ -89,6 +90,9 @@ class TestPhase3SyllabusAI(unittest.TestCase):
             cursor.execute("DELETE FROM units WHERE module_id IN (SELECT id FROM modules WHERE subject_id = %s)", (cls.subject1_id,))
             cursor.execute("DELETE FROM modules WHERE subject_id = %s", (cls.subject1_id,))
             conn.commit()
+
+        cls.headers1 = {"Authorization": f"Bearer {generate_auth_token(cls.user1_id, 'phase3_user1@test.com')}"}
+        cls.headers2 = {"Authorization": f"Bearer {generate_auth_token(cls.user2_id, 'phase3_user2@test.com')}"}
 
     def test_01_file_magic_validation(self):
         """Test file validation against magic bytes for PDF, DOCX, PNG, JPG, and rejection of invalid signatures."""
@@ -231,7 +235,7 @@ class TestPhase3SyllabusAI(unittest.TestCase):
             "file": (buf, "cloud_syllabus.docx")
         }
 
-        resp = self.client.post("/api/documents/upload", data=data, content_type="multipart/form-data")
+        resp = self.client.post("/api/documents/upload", data=data, content_type="multipart/form-data", headers=self.headers1)
         self.assertEqual(resp.status_code, 201)
         payload = resp.get_json()
 
@@ -365,7 +369,7 @@ class TestPhase3SyllabusAI(unittest.TestCase):
             "file": (buf, "ml_syllabus.txt")
         }
 
-        resp = self.client.post("/api/documents/upload", data=data, content_type="multipart/form-data")
+        resp = self.client.post("/api/documents/upload", data=data, content_type="multipart/form-data", headers=self.headers1)
         self.assertEqual(resp.status_code, 201)
         payload = resp.get_json()
 

@@ -5,7 +5,7 @@ triggering manual test emails, and reviewing delivery logs.
 """
 import logging
 from flask import Blueprint, request, jsonify
-from middleware.auth import verify_request_authorization, extract_bearer_token, verify_auth_token
+from middleware.auth import verify_request_authorization, extract_bearer_token, verify_auth_token, require_auth
 from services import reminder_service
 
 logger = logging.getLogger(__name__)
@@ -120,6 +120,7 @@ def get_logs(user_id):
 
 
 @notifications_bp.route("/api/notifications/sweep", methods=["POST"])
+@require_auth
 def trigger_sweep():
     """Trigger manual reminder sweep (for testing or admin invocation)."""
     count = reminder_service.process_scheduled_exam_reminders()
